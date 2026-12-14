@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vestmd.org/schemas/revocation_closure.v1.schema.json",
+  "title": "Delegated-Authority Revocation Closure Receipt",
+  "type": "object",
+  "required": [
+    "receipt_id",
+    "root_epoch",
+    "scope",
+    "closure_status",
+    "barriers",
+    "issued_at_utc",
+    "signature"
+  ],
+  "properties": {
+    "receipt_id": {
+      "type": "string"
+    },
+    "root_epoch": {
+      "type": "string"
+    },
+    "scope": {
+      "enum": [
+        "root_epoch",
+        "branch_jti"
+      ]
+    },
+    "closure_status": {
+      "enum": [
+        "CLOSED",
+        "PARTIAL",
+        "FAILED",
+        "UNKNOWN"
+      ]
+    },
+    "barriers": {
+      "type": "object"
+    },
+    "issued_at_utc": {
+      "type": "string"
+    },
+    "signature": {
+      "type": "string"
+    }
+  }
+}

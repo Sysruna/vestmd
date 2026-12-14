@@ -1,0 +1,55 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+dist/
+build/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Environment & secrets
+.env
+.env*
+!.env.example
+
+# Logs
+*.log
+logs/
+
+# Node
+node_modules/
+
+# Editors & IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# AI coding assistants (local state)
+.claude/
+.cursor/
+.aider*
+.auto_dev/
+
+# Agent / tool scratch
+handoffs/
+tool-results/
+
+# Databases & artifacts
+*.sqlite*
+*.db
+*.tmp
+*.bak

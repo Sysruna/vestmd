@@ -1,0 +1,77 @@
+[
+  {
+    "role_id": "urn:rolemd:global:2421:ai-compliance-auditor",
+    "org_layer": "oversight",
+    "risk_tier": "high"
+  },
+  {
+    "role_id": "urn:rolemd:global:1120:chief-executive-officer",
+    "org_layer": "executive",
+    "risk_tier": "high"
+  },
+  {
+    "role_id": "urn:rolemd:global:1211:chief-financial-officer",
+    "org_layer": "executive",
+    "risk_tier": "critical"
+  },
+  {
+    "role_id": "urn:rolemd:global:1330:chief-technology-officer",
+    "org_layer": "executive",
+    "risk_tier": "high"
+  },
+  {
+    "role_id": "urn:rolemd:global:2211:clinical-info-support",
+    "org_layer": "specialist",
+    "risk_tier": "critical"
+  },
+  {
+    "role_id": "urn:rolemd:global:3512:customer-support-lead",
+    "org_layer": "department",
+    "risk_tier": "low"
+  },
+  {
+    "role_id": "urn:rolemd:global:2521:data-platform-engineer",
+    "org_layer": "practitioner",
+    "risk_tier": "medium"
+  },
+  {
+    "role_id": "urn:rolemd:global:1212:human-resources-manager",
+    "org_layer": "department",
+    "risk_tier": "high"
+  },
+  {
+    "role_id": "urn:rolemd:global:2611:legal-research-support",
+    "org_layer": "specialist",
+    "risk_tier": "critical"
+  },
+  {
+    "role_id": "urn:rolemd:global:1221:marketing-growth-lead",
+    "org_layer": "department",
+    "risk_tier": "low"
+  },
+  {
+    "role_id": "urn:rolemd:global:2511:product-manager",
+    "org_layer": "department",
+    "risk_tier": "medium"
+  },
+  {
+    "role_id": "urn:rolemd:global:2529:security-appsec-auditor",
+    "org_layer": "oversight",
+    "risk_tier": "high"
+  },
+  {
+    "role_id": "urn:rolemd:global:2512:software-developer",
+    "org_layer": "practitioner",
+    "risk_tier": "medium"
+  },
+  {
+    "role_id": "urn:rolemd:global:2411:tax-accounting-support",
+    "org_layer": "specialist",
+    "risk_tier": "critical"
+  },
+  {
+    "role_id": "urn:rolemd:global:2166:ux-product-designer",
+    "org_layer": "practitioner",
+    "risk_tier": "low"
+  }
+]

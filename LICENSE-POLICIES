@@ -1,0 +1,11 @@
+# Policy Template Dual License Notice
+
+All seed `VEST.md` policy templates under `policies/` are dual-licensed under:
+
+    SPDX-License-Identifier: Apache-2.0 OR CC-BY-4.0
+
+You may choose **either** license at your option:
+- **Apache-2.0** when compiling, bundling, or embedding executable YAML policy rules into production engines, CI/CD pipelines, or commercial software (includes explicit patent grant and avoids Effective Technological Measures friction).
+- **CC-BY-4.0** when quoting, adapting, or publishing the Markdown governance playbooks inside internal security handbooks or compliance documentation.
+
+All engine source code (`vestmd/`), JSON schemas (`schemas/`), Lua scripts (`vestmd/lua/`), and adversarial test vectors (`tests/`) are licensed exclusively under **Apache-2.0**.

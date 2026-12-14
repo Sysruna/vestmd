@@ -1,0 +1,25 @@
+name: vestmd CI (3-Gate Security & Spec Verification)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install minimal runtime dependencies
+        run: pip install cryptography PyYAML
+      - name: Gate 1 — Schema, SPDX & rolemd 15-URN Monotonic Cross-Check
+        run: |
+          python3 -m vestmd.cli validate
+          python3 -m unittest tests/test_schema_and_seeds.py tests/test_rolemd_crosscheck.py -v
+      - name: Gate 2 — 2026 CVE Adversarial Parameter Guards, Fan-Out & HITL TOCTOU
+        run: python3 -m unittest tests/test_adversarial_cves.py -v
+      - name: Gate 3 — Keyless HTTP API v1, MCP Headers, AuthZEN 1.0 & Revocation Closure
+        run: python3 -m unittest tests/test_api_and_authzen.py -v
