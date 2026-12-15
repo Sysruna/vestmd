@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.sysruna.com/contracts/0.2.1/schema-pin.schema.json",
-  "title": "Sysruna Schema Pinning Metadata (v0.2.1)",
+  "$id": "https://schemas.sysruna.com/contracts/0.2.2/schema-pin.schema.json",
+  "title": "Sysruna Schema Pinning Metadata (v0.2.2)",
   "description": "Pins JSON Schema Draft 2020-12 version, URN, and SHA-256 digest for offline or mirrored verification.",
   "type": "object",
   "required": [
@@ -16,7 +16,7 @@
     },
     "schema_urn": {
       "type": "string",
-      "pattern": "^urn:x-sysruna:(contract|schema|policy|tool|receipt|event|role|overlay|api|catalog|task):[a-z0-9][a-z0-9-]{0,62}/[a-z0-9][a-z0-9._-]{0,63}@(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$"
+      "pattern": "^urn:x-sysruna:(contract|schema|policy|tool|receipt|event|role|overlay|api|catalog|task|agent|owner|adapter):[a-z0-9][a-z0-9.-]{0,62}/[a-z0-9][a-z0-9._-]{0,63}@(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$"
     },
     "digest": {
       "type": "string",
