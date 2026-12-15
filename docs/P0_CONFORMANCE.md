@@ -31,7 +31,7 @@ missing on both sides.
 | G13 | README contract index and GitHub Topics aligned | **DONE** | `README.md` §Shared lightweight contracts |
 | G14 | AuthZEN 1.0 PDP discovery contract (`GET /.well-known/authzen-configuration`) | **DONE** (contract) | `docs/AUTHZEN_ADAPTER.md` §4 |
 | G15 | REUSE/SPDX coverage for files that cannot carry a header | **DONE** | `.reuse/dep5`, `LICENSES/` |
-| G16 | `rolemd` `v0.2.0` seed-policy mapping — 16 of 16 base roles | **DONE** | `policies/vest-infra-k8s-readonly-triage.vest.md` (`read-only-infra-auditor`), `tests/rolemd_crosscheck.py` |
+| G16 | `rolemd` `v0.2.0` seed-policy mapping — 16 of 16 base roles | **DONE** | `policies/vest-infra-k8s-readonly-triage.vest.md` (`read-only-infra-auditor`), `tests/test_rolemd_crosscheck.py` |
 | G17 | `v0.2.1` annotated tag | **DONE** | release tag `v0.2.1` |
 
 ## 2. Protocol and engine items
