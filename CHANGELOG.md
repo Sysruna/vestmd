@@ -31,10 +31,11 @@ Changed
   `vest-infra-k8s-readonly-triage`. Coverage is 16 of 16 base roles. The fixture
   `tests/rolemd_snapshot_15.json` gains that one role and keeps its historical v0.2.0 filename, and
   the cross-check test keeps its name and its assertions unchanged.
-- `.github/workflows/contracts.yml` now verifies byte identity against the lock (bytes + SHA-256),
-  the shared `$id` prefix, Draft 2020-12 validity, every file on disk being in the lock, the wire
-  schema when this repository ships one, and 13 negative / 7 positive controls. The examples folder
-  it used to read is gone; the controls are inline.
+- `.github/workflows/contracts.yml` now runs `tools/verify_contracts.py`, which verifies byte identity
+  against the lock (bytes + SHA-256), the shared `$id` prefix, Draft 2020-12 validity, every file on
+  disk being in the lock, the wire schema when this repository ships one, and 13 negative / 7
+  positive controls. The examples folder it used to read is gone; the controls are in the script, so
+  the same check runs locally and in CI.
 
 Added
 - `docs/CONTRACTS.md` — the normative contract document (rules, the five contracts, URN grammar,
@@ -46,6 +47,8 @@ Added
   deliberately omits, five reader rules (D1–D5) and the runtime status (**LOCKED**).
 - `.reuse/dep5` — SPDX/REUSE coverage for files that cannot carry a header (JSON schemas, GitHub
   metadata, verbatim licence texts, the seed policy templates under their dual licence).
+- `tools/verify_contracts.py` — the contract check as a runnable script (`python3
+  tools/verify_contracts.py`), so a reviewer reproduces the CI verdict without reading workflow YAML.
 
 Fixed
 - Stale contract paths and counts across `README.md`, `schemas/README.md`, `CONTRIBUTING.md`,
