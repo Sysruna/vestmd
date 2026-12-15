@@ -4,13 +4,15 @@
 
 `vestmd` is the open-core companion to [`rolemd` (`ROLE.md`)](https://github.com/wgd85/rolemd). While `ROLE.md` defines *static* agent roles, risk tiers, and regulatory disclaimers, **`VEST.md`** enforces *session-scoped* Just-In-Time (JIT) authority: issuing sender-constrained tokens, monotonically attenuating sub-agent delegations, blocking parameter-level Confused Deputy bypasses, verifying single-use HITL approvals against TOCTOU drift, and executing O(1) cascade revocation.
 
+> **Status: `v0.2.0` is a contract and governance lock.** It pins the shared lightweight contracts, the P0 audit decisions and the repository governance. The runtime package remains `0.1.0a1`; `docs/P0_CONFORMANCE.md` states exactly which P0 items are implemented and which are locked for the runtime owner. No runtime module changed in this release.
+
 ## Standard Positioning (2026)
 - **IETF WIMSE / AIMS (`draft-ietf-wimse-aims-01`)**: Implements the declarative policy format & mission-to-authority scoping layer intentionally left out-of-scope by AIMS §10.1 & §12, and emits all 7 required AIMS §11 audit fields (`vestmd.audit.v1`).
-- **OpenID AuthZEN 1.0**: Exposes a drop-in `POST /access/v1/evaluation` adapter alongside `/v1/vest/check`.
-- **MCP Authorization (2026-07-28)**: Reads `Mcp-Method` and `Mcp-Name` HTTP headers for fast pre-body routing and enforcement.
+- **OpenID AuthZEN 1.0**: Exposes a drop-in `POST /access/v1/evaluation` adapter alongside `/v1/vest/check`; a denial is `HTTP 200` + `{"decision": false}`, never `403` (`docs/AUTHZEN_ADAPTER.md`).
+- **MCP Authorization (2026-07-28)**: Reads `Mcp-Method` and `Mcp-Name` HTTP headers for fast pre-body routing and enforcement — as routing hints, never as authority.
 - **Zero-Trust Execution Boundary**: `vestmd` is a **keyless** policy & token engine. Upstream SaaS/DB credentials never enter the LLM context and are brokered strictly by an inline L7 Credential Proxy (a `credential proxy` you operate, e.g. an internal API gateway).
 
-## Architecture Highlights (v0.1.0-alpha)
+## Architecture Highlights (v0.1.0-alpha runtime)
 1. **Ed25519 Flat JWT (`typ: "vest+jwt"`) + Mandatory DPoP (`cnf.jkt`, RFC 9449)**: Rejects Bearer downgrade; v2 plugin interface reserved for offline Eclipse Biscuit meshes.
 2. **Single-RTT Atomic Revocation & Shared Root-Epoch Quota**: Ships production Redis Lua scripts (`vestmd/lua/check_and_consume.lua`, `hitl_consume.lua`) preventing multi-agent Fan-Out call-limit amplification and enabling O(1) `root_epoch` kill-switches with signed **Revocation Closure** receipts (`CLOSED` / `PARTIAL` / `FAILED` / `UNKNOWN`).
 3. **4 Confused-Deputy Parameter Guards**:
@@ -18,8 +20,30 @@
    - `sql_ast_readonly` — Pure-Python SQL AST parser blocking multi-statement escapes, CTE writes (`WITH m AS (INSERT ...)`), `COPY ... TO PROGRAM`, `SET TRANSACTION READ WRITE`, and unsafe functions.
    - `ssrf_dns_pin` — HTTPS-only, IMDS/RFC1918/IPv6 ULA blocking, 302 redirect rejection, DNS pinning.
    - `argv_typed` — Blocks raw shell (`bash -c`) and environment-variable prefix injections (`LD_PRELOAD=`, `PGOPTIONS=`).
-4. **RFC 8785 (JCS) HITL Integrity Binding**: Canonical SHA-256 `params_digest` + live `context_state_hash` (TOCTOU drift check) + atomic single-use consumption (`SETNX`).
+4. **RFC 8785 (JCS) HITL Integrity Binding**: Canonical SHA-256 `params_digest` + live `context_state_hash` (TOCTOU drift check) + atomic single-use consumption (`SETNX`), with step-up approval that the PEP cannot assert (`docs/AUTHZEN_ADAPTER.md` §3).
 5. **7 Seed `VEST.md` Policies**: Covering OWASP MCP Risk Tiers 0–4 and mapped 1:1 to all 15 real `rolemd` `v0.1.0-alpha` URNs.
+6. **Multi-hop trust chain**: `child.exp <= parent.exp`, monotonic scope attenuation, depth and fan-out bounds, O(1) cascade revocation (`docs/TRUST_CHAIN.md`).
+
+## Shared lightweight contracts (`v0.2.0`)
+
+Four JSON Schema contracts, zero runtime dependencies, identical to the ones published by
+[`FromFive`](https://github.com/wgd85/fromfive) except for their `$id`. Each is pinned to an immutable
+tag raw URL and carries a `sha256:` identity digest in [`contracts/contracts.lock.json`](./contracts/contracts.lock.json).
+
+| Contract | URN | Pinned raw URL at `v0.2.0` |
+|---|---|---|
+| Identifier (URN + digest) | `urn:x-sysruna:schema:shared/identifier@0.2.0` | `https://raw.githubusercontent.com/wgd85/vestmd/v0.2.0/contracts/identifier.schema.json` |
+| Schema version & pin | `urn:x-sysruna:schema:shared/schema-pin@0.2.0` | `https://raw.githubusercontent.com/wgd85/vestmd/v0.2.0/contracts/schema-pin.schema.json` |
+| Dual standard error | `urn:x-sysruna:schema:shared/dual-error@0.2.0` | `https://raw.githubusercontent.com/wgd85/vestmd/v0.2.0/contracts/error.schema.json` |
+| Receipt envelope | `urn:x-sysruna:schema:shared/receipt@0.2.0` | `https://raw.githubusercontent.com/wgd85/vestmd/v0.2.0/contracts/receipt.schema.json` |
+
+Rules (full text in [`contracts/README.md`](./contracts/README.md)): a policy **denial** is `HTTP 200`
+with `{"decision": false}` (OpenID AuthZEN 1.0); `401`/`403` are transport/authentication failures and
+carry RFC 9457 `application/problem+json` with `retryable` and `trace_id` (plus an RFC 6750
+`WWW-Authenticate` challenge on `401`); numbers are compared only after RFC 8785 canonicalisation and
+an Invariant-Culture parse, and anything unparsable fails closed.
+
+Local schemas (`schemas/`) keep their own index: [`schemas/README.md`](./schemas/README.md).
 
 ## Quickstart
 ```bash
@@ -42,12 +66,28 @@ python3 -m vestmd.cli serve --port 8081
 | `POST /v1/vest/check` | Check revocation, shared quota, tool allow/forbid, param guards & HITL receipt (supports `Mcp-Method`/`Mcp-Name` headers) |
 | `POST /v1/vest/delegate` | Monotonically attenuated sub-agent delegation (depth & fan-out bounded) |
 | `POST /v1/vest/revoke` | O(1) `root_epoch` or branch `jti` revocation with signed Closure Receipt |
-| `POST /access/v1/evaluation` | OpenID AuthZEN 1.0 compatible PDP adapter |
+| `POST /access/v1/evaluation` | OpenID AuthZEN 1.0 compatible PDP adapter (`200` + `decision: false` on denial) |
 
 ## Docs
-- [`docs/PROXY_INTEGRATION.md`](docs/PROXY_INTEGRATION.md) — how to sit `vestmd` behind your own credential proxy, and which upstream Revocation Closure barriers the operator side must run.
+- [`docs/AUTHZEN_ADAPTER.md`](./docs/AUTHZEN_ADAPTER.md) — AuthZEN 1.0 mapping, the "denial is not an error" rule, and why a PEP can never assert its own approval (bounded grants, issue #521).
+- [`docs/TRUST_CHAIN.md`](./docs/TRUST_CHAIN.md) — WIMSE multi-hop attenuation, CAEP `session-revoked` cascade, JCS canonicalisation, Invariant-Culture numbers, fail-closed defaults.
+- [`docs/P0_CONFORMANCE.md`](./docs/P0_CONFORMANCE.md) — every P0 item with status (done / locked / gap) and the file that proves it.
+- [`docs/PROXY_INTEGRATION.md`](./docs/PROXY_INTEGRATION.md) — how to sit `vestmd` behind your own credential proxy, and which upstream Revocation Closure barriers the operator side must run.
+- [`docs/RELEASING.md`](./docs/RELEASING.md) — OIDC Trusted Publishing, manual approval gate, immutable tags.
+- [`docs/decisions/`](./docs/decisions/) — accepted design decisions.
+
+## Governance
+- [CONTRIBUTING.md](./CONTRIBUTING.md) — DCO 1.1 on every commit, contract change policy, fail-closed rule.
+- [DISPUTES.md](./DISPUTES.md) — how a disagreement about behaviour, conformance, licensing or the project name is raised and decided.
+- [SECURITY.md](./SECURITY.md) — private advisory process, in-scope findings, supported versions.
+- [NOTICE](./NOTICE) — licences and cited standards.
 
 ## License
 - Copyright 2026 vestmd contributors (wgd85).
-- Engine, schemas, Lua scripts, tests: **Apache-2.0** — see [LICENSE](./LICENSE).
-- Seed `VEST.md` policy templates (`policies/`): **Apache-2.0 OR CC-BY-4.0** — see [LICENSE-POLICIES](./LICENSE-POLICIES).
+- Engine, HTTP API, Lua scripts, JSON schemas (`schemas/`, `contracts/`), adversarial tests: **Apache-2.0** — see [LICENSE](./LICENSE) and [`LICENSES/Apache-2.0.txt`](./LICENSES/Apache-2.0.txt).
+- Seed `VEST.md` policy templates (`policies/`): **Apache-2.0 OR CC-BY-4.0** — see [LICENSE-POLICIES](./LICENSE-POLICIES) and [`LICENSES/CC-BY-4.0.txt`](./LICENSES/CC-BY-4.0.txt).
+
+## Topics
+
+`ai-agents` · `agent-authorization` · `authzen` · `wimse` · `jit-access` · `least-privilege` · `mcp` ·
+`dpop` · `json-schema` · `zero-trust` · `policy-engine` · `open-source`

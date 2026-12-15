@@ -1,0 +1,15 @@
+{
+  "receipt_version": "0.2",
+  "receipt_id": "rcpt-2026-12-15-0001",
+  "receipt_type": "decision",
+  "contract": {
+    "urn": "urn:x-sysruna:schema:shared/receipt@0.2.0",
+    "digest": "sha256:dbfec560c6cc96dbe148b2f14bfd8052233465e4929affc22bd8776b7cf9af89"
+  },
+  "issued_at": "2026-12-15T08:00:00Z",
+  "issuer": "vestmd/v0.2.0",
+  "subject": "agent:rolemd:software-developer",
+  "decision": "deny",
+  "payload_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "trace_id": "trace-0f3a9c21d4b7"
+}

@@ -1,0 +1,35 @@
+{
+  "lock_version": "0.2",
+  "release_tag": "v0.2.0",
+  "digest_rule": "sha256 over RFC 8785 (JCS) canonical JSON of the document with its \"$id\" member removed",
+  "contracts": [
+    {
+      "file": "contracts/identifier.schema.json",
+      "urn": "urn:x-sysruna:schema:shared/identifier@0.2.0",
+      "schema_version": "0.2",
+      "draft": "https://json-schema.org/draft/2020-12/schema",
+      "digest": "sha256:925144cd16f93cf07342069566cbd60f3e40b58bfdd342585566fbb7e09e15ee"
+    },
+    {
+      "file": "contracts/schema-pin.schema.json",
+      "urn": "urn:x-sysruna:schema:shared/schema-pin@0.2.0",
+      "schema_version": "0.2",
+      "draft": "https://json-schema.org/draft/2020-12/schema",
+      "digest": "sha256:1c467b9286a643524d40209017eed12872d5848d506b0b23429a7a600499ee5f"
+    },
+    {
+      "file": "contracts/error.schema.json",
+      "urn": "urn:x-sysruna:schema:shared/dual-error@0.2.0",
+      "schema_version": "0.2",
+      "draft": "https://json-schema.org/draft/2020-12/schema",
+      "digest": "sha256:815d931e739fc1bf1f495d9299533b6247c8d21da862717a878675fddb8b9439"
+    },
+    {
+      "file": "contracts/receipt.schema.json",
+      "urn": "urn:x-sysruna:schema:shared/receipt@0.2.0",
+      "schema_version": "0.2",
+      "draft": "https://json-schema.org/draft/2020-12/schema",
+      "digest": "sha256:dbfec560c6cc96dbe148b2f14bfd8052233465e4929affc22bd8776b7cf9af89"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://vestmd.org/schemas/audit_event.v1.schema.json",
+  "$id": "https://raw.githubusercontent.com/wgd85/vestmd/v0.2.0/schemas/audit_event.v1.schema.json",
   "title": "vestmd.audit.v1 + IETF AIMS §11 Audit Event",
   "type": "object",
   "required": [

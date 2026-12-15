@@ -1,0 +1,31 @@
+vestmd (VEST.md)
+Copyright 2026 vestmd contributors
+
+This product includes software developed as part of the vestmd project
+(https://github.com/wgd85/vestmd).
+
+Licensed under the Apache License, Version 2.0 (see LICENSE or
+LICENSES/Apache-2.0.txt). The seven seed VEST.md policy templates under
+policies/ are dual-licensed under "Apache-2.0 OR CC-BY-4.0"; see
+LICENSE-POLICIES and LICENSES/CC-BY-4.0.txt.
+
+The shared contract documents under contracts/ are identical, apart from the
+"$id" member, to those published in FromFive (https://github.com/wgd85/fromfive).
+
+Third-party notices
+
+  None. This repository vendors no third-party source code or data.
+
+  The implementation interoperates with, and cites by name, the following
+  specifications, which remain the property of their publishers:
+
+    - IETF WIMSE Architecture and draft-ietf-wimse-aims (Internet-Drafts)
+    - OpenID AuthZEN 1.0 and OpenID CAEP (OpenID Foundation)
+    - RFC 6750, RFC 8785, RFC 9449, RFC 9457 (IETF Trust)
+    - JSON Schema 2020-12 (json-schema.org)
+
+  Runtime dependencies are declared in pyproject.toml (cryptography, PyYAML)
+  and are installed separately under their own licences. No dependency is
+  bundled or modified here.
+
+Where this file and LICENSE differ, LICENSE governs.

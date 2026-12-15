@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/wgd85/vestmd/v0.2.0/contracts/error.schema.json",
+  "$comment": "Shared contract. Byte-identical in wgd85/vestmd and wgd85/fromfive except this $id (see contracts/README.md section 3).",
+  "title": "Dual Standard Error Contract (AuthZEN 1.0 decision | RFC 9457 problem)",
+  "description": "A policy decision is never an HTTP error: a denial is HTTP 200 with {\"decision\": false} (OpenID AuthZEN 1.0). HTTP 401/403 are reserved for transport and authentication middleware failures and then carry RFC 9457 application/problem+json plus, on 401, an RFC 6750 WWW-Authenticate challenge. The two shapes are mutually exclusive and both are minimal.",
+  "oneOf": [
+    { "$ref": "#/$defs/decision" },
+    { "$ref": "#/$defs/problem" }
+  ],
+  "$defs": {
+    "decision": {
+      "title": "AuthZEN evaluation response",
+      "description": "Returned with HTTP 200 OK. decision false means the PDP evaluated the request and denied it; it is not a transport error and must never be replaced by 403.",
+      "type": "object",
+      "required": ["decision"],
+      "additionalProperties": false,
+      "properties": {
+        "decision": {
+          "type": "boolean"
+        },
+        "context": {
+          "type": "object",
+          "description": "Optional PDP explanation. Free-form members are allowed here, not at the envelope level.",
+          "additionalProperties": true
+        }
+      }
+    },
+    "problem": {
+      "title": "RFC 9457 problem details",
+      "description": "Returned only for transport, authentication or system failures. trace_id ties the response to the audit record; retryable tells the caller whether a retry can help at all.",
+      "type": "object",
+      "required": ["type", "title", "status", "detail", "retryable", "trace_id"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "maxLength": 256,
+          "pattern": "^[a-z][a-z0-9+.-]*:[A-Za-z0-9._~:/?#\\[\\]@!$&'()*+,;=%-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "status": {
+          "type": "integer",
+          "minimum": 400,
+          "maximum": 599
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "retryable": {
+          "type": "boolean",
+          "description": "false for 401/403 and other non-recoverable states: the caller must stop and inform its owner instead of polling."
+        },
+        "trace_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+        },
+        "instance": {
+          "type": "string",
+          "maxLength": 512
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "schema_version": "0.2",
+  "urn": "urn:x-sysruna:schema:shared/receipt@0.2.0",
+  "digest": "sha256:dbfec560c6cc96dbe148b2f14bfd8052233465e4929affc22bd8776b7cf9af89",
+  "pinned_raw_url": "https://raw.githubusercontent.com/wgd85/vestmd/v0.2.0/contracts/receipt.schema.json",
+  "draft": "https://json-schema.org/draft/2020-12/schema"
+}

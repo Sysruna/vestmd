@@ -1,0 +1,9 @@
+{
+  "type": "https://errors.example.invalid/contracts/token-expired",
+  "title": "Vest token expired",
+  "status": 401,
+  "detail": "The presented vest+jwt expired at 2026-12-15T08:00:00Z; re-issue before retrying.",
+  "retryable": false,
+  "trace_id": "trace-0f3a9c21d4b7",
+  "instance": "/v1/vest/check"
+}
