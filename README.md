@@ -21,33 +21,38 @@
    - `ssrf_dns_pin` — HTTPS-only, IMDS/RFC1918/IPv6 ULA blocking, 302 redirect rejection, DNS pinning.
    - `argv_typed` — Blocks raw shell (`bash -c`) and environment-variable prefix injections (`LD_PRELOAD=`, `PGOPTIONS=`).
 4. **RFC 8785 (JCS) HITL Integrity Binding**: Canonical SHA-256 `params_digest` + live `context_state_hash` (TOCTOU drift check) + atomic single-use consumption (`SETNX`), with step-up approval that the PEP cannot assert (`docs/AUTHZEN_ADAPTER.md` §3).
-5. **7 Seed `VEST.md` Policies**: Covering OWASP MCP Risk Tiers 0–4 and mapped 1:1 to all 15 real `rolemd` `v0.1.0-alpha` URNs.
+5. **7 Seed `VEST.md` Policies**: Covering OWASP MCP Risk Tiers 0–4 and mapped 1:1 to all 16 base roles of `rolemd` `v0.2.0` (the 16th, `read-only-infra-auditor`, is bound to the read-only infra triage policy).
 6. **Multi-hop trust chain**: `child.exp <= parent.exp`, monotonic scope attenuation, depth and fan-out bounds, O(1) cascade revocation (`docs/TRUST_CHAIN.md`).
 
-## Shared lightweight contracts (`v0.2.0`)
+## Shared lightweight contracts (`v0.2.1`)
 
-Four JSON Schema contracts, zero runtime dependencies, identical to the ones published by
-[`FromFive`](https://github.com/wgd85/fromfive) except for their `$id`. Each is pinned to an immutable
-tag raw URL and carries a `sha256:` identity digest in [`contracts/contracts.lock.json`](./contracts/contracts.lock.json).
+Five JSON Schema contracts with zero runtime dependencies, shipped **byte-identically** by all six
+repositories of the standard (`vestmd`, `fromfive`, `rolemd`, `agentapis`, `syncdok`, `vroker`) at the
+single path `schemas/contracts/`, with one `contracts.lock.json` that pins the SHA-256 of every file.
+Every contract carries the same `$id` under `https://schemas.sysruna.com/contracts/0.2.1/`, so the same
+document resolves to the same URL from every product — no per-repository variant.
 
-| Contract | URN | Pinned raw URL at `v0.2.0` |
+| Contract | Bytes | `sha256` prefix |
 |---|---|---|
-| Identifier (URN + digest) | `urn:x-sysruna:schema:shared/identifier@0.2.0` | `https://raw.githubusercontent.com/wgd85/vestmd/v0.2.0/contracts/identifier.schema.json` |
-| Schema version & pin | `urn:x-sysruna:schema:shared/schema-pin@0.2.0` | `https://raw.githubusercontent.com/wgd85/vestmd/v0.2.0/contracts/schema-pin.schema.json` |
-| Dual standard error | `urn:x-sysruna:schema:shared/dual-error@0.2.0` | `https://raw.githubusercontent.com/wgd85/vestmd/v0.2.0/contracts/error.schema.json` |
-| Receipt envelope | `urn:x-sysruna:schema:shared/receipt@0.2.0` | `https://raw.githubusercontent.com/wgd85/vestmd/v0.2.0/contracts/receipt.schema.json` |
+| [`schemas/contracts/identifier.schema.json`](./schemas/contracts/identifier.schema.json) — URN + digest | 1244 | `244c4ee5…` |
+| [`schemas/contracts/schema-pin.schema.json`](./schemas/contracts/schema-pin.schema.json) — version & pin | 1200 | `7a9cbb36…` |
+| [`schemas/contracts/authzen-decision.schema.json`](./schemas/contracts/authzen-decision.schema.json) — AuthZEN 1.0 decision | 1298 | `a7965265…` |
+| [`schemas/contracts/problem.schema.json`](./schemas/contracts/problem.schema.json) — RFC 9457 problem | 1834 | `c51c2970…` |
+| [`schemas/contracts/receipt.schema.json`](./schemas/contracts/receipt.schema.json) — receipt envelope | 3259 | `bef14ffa…` |
 
-Rules (full text in [`contracts/README.md`](./contracts/README.md)): a policy **denial** is `HTTP 200`
-with `{"decision": false}` (OpenID AuthZEN 1.0); `401`/`403` are transport/authentication failures and
-carry RFC 9457 `application/problem+json` with `retryable` and `trace_id` (plus an RFC 6750
-`WWW-Authenticate` challenge on `401`); numbers are compared only after RFC 8785 canonicalisation and
-an Invariant-Culture parse, and anything unparsable fails closed.
+Rules (full text in [`docs/CONTRACTS.md`](./docs/CONTRACTS.md), digests in
+[`schemas/contracts/contracts.lock.json`](./schemas/contracts/contracts.lock.json)): a policy **denial**
+is `HTTP 200` with `{"decision": false}` (OpenID AuthZEN 1.0); `401`/`403` are transport/authentication
+failures and carry RFC 9457 `application/problem+json` with `retryable` and `trace_id` (plus an RFC 6750
+`WWW-Authenticate` challenge on `401`); numbers are compared only after RFC 8785 canonicalisation and an
+Invariant-Culture parse, and anything unparsable fails closed. A PEP discovers the PDP and its endpoints
+at `GET /.well-known/authzen-configuration` ([`docs/AUTHZEN_ADAPTER.md`](./docs/AUTHZEN_ADAPTER.md) §4).
 
-Local schemas (`schemas/`) keep their own index: [`schemas/README.md`](./schemas/README.md).
+Product schemas (`schemas/*.schema.json`) keep their own index: [`schemas/README.md`](./schemas/README.md).
 
 ## Quickstart
 ```bash
-# 1. Validate all 7 seed policies & cross-check against all 15 rolemd URNs
+# 1. Validate all 7 seed policies & cross-check against all 16 rolemd URNs
 python3 -m vestmd.cli validate
 
 # 2. Run the 3-Gate verification suite (including 2026 CVE adversarial tests)
@@ -69,7 +74,8 @@ python3 -m vestmd.cli serve --port 8081
 | `POST /access/v1/evaluation` | OpenID AuthZEN 1.0 compatible PDP adapter (`200` + `decision: false` on denial) |
 
 ## Docs
-- [`docs/AUTHZEN_ADAPTER.md`](./docs/AUTHZEN_ADAPTER.md) — AuthZEN 1.0 mapping, the "denial is not an error" rule, and why a PEP can never assert its own approval (bounded grants, issue #521).
+- [`docs/CONTRACTS.md`](./docs/CONTRACTS.md) — the shared contract set, the lock and its digests, URN grammar, the decision-vs-error table and the six-repository change policy.
+- [`docs/AUTHZEN_ADAPTER.md`](./docs/AUTHZEN_ADAPTER.md) — AuthZEN 1.0 mapping, PDP discovery at `/.well-known/authzen-configuration`, the "denial is not an error" rule, and why a PEP can never assert its own approval (bounded grants, issue #521).
 - [`docs/TRUST_CHAIN.md`](./docs/TRUST_CHAIN.md) — WIMSE multi-hop attenuation, CAEP `session-revoked` cascade, JCS canonicalisation, Invariant-Culture numbers, fail-closed defaults.
 - [`docs/P0_CONFORMANCE.md`](./docs/P0_CONFORMANCE.md) — every P0 item with status (done / locked / gap) and the file that proves it.
 - [`docs/PROXY_INTEGRATION.md`](./docs/PROXY_INTEGRATION.md) — how to sit `vestmd` behind your own credential proxy, and which upstream Revocation Closure barriers the operator side must run.
@@ -84,7 +90,7 @@ python3 -m vestmd.cli serve --port 8081
 
 ## License
 - Copyright 2026 vestmd contributors (wgd85).
-- Engine, HTTP API, Lua scripts, JSON schemas (`schemas/`, `contracts/`), adversarial tests: **Apache-2.0** — see [LICENSE](./LICENSE) and [`LICENSES/Apache-2.0.txt`](./LICENSES/Apache-2.0.txt).
+- Engine, HTTP API, Lua scripts, JSON schemas (`schemas/`, including `schemas/contracts/`), adversarial tests: **Apache-2.0** — see [LICENSE](./LICENSE) and [`LICENSES/Apache-2.0.txt`](./LICENSES/Apache-2.0.txt).
 - Seed `VEST.md` policy templates (`policies/`): **Apache-2.0 OR CC-BY-4.0** — see [LICENSE-POLICIES](./LICENSE-POLICIES) and [`LICENSES/CC-BY-4.0.txt`](./LICENSES/CC-BY-4.0.txt).
 
 ## Topics

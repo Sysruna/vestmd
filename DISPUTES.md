@@ -13,7 +13,7 @@ dispute needs a lawyer, this document only says who decides the project's own ne
 |---|---|---|
 | **Behaviour** | "A sub-agent token outlives its parent's `exp`." | Issue with a failing test vector |
 | **Conformance** | "AuthZEN 1.0 requires `200` on denial, this returns `403`." | Issue citing the clause (§4 below) |
-| **Contract** | "Changing this field breaks `FromFive`." | Issue in `vestmd`, per `contracts/README.md` §6 |
+| **Contract** | "Changing this field breaks `FromFive`." | Issue in `vestmd`, per `docs/CONTRACTS.md` §6 |
 | **Security** | "The SQL guard can be bypassed." | Private advisory, never a public issue |
 | **Licensing** | "This file has no SPDX line." | Issue; fixed by the licence owner of that path |
 | **Naming** | "This package is published as `vest`." | Blocking issue; see §7 |
@@ -61,8 +61,8 @@ If two cited clauses conflict, the stricter one holds: the engine fails closed.
 ## 5. Who decides
 
 - The repository maintainer (`@wgd85`) decides, and must give reasons a reader can check.
-- A decision that changes a shared contract needs the same decision recorded in `FromFive`
-  (`contracts/README.md` §6); one repository cannot move the contract alone.
+- A decision that changes a shared contract needs the same decision recorded in every other
+  repository that publishes it (`docs/CONTRACTS.md` §6); one repository cannot move the contract alone.
 - A decision never overrides the licence of a file, the DCO requirement, or the zero-dependency
   rule. Those are not up for a vote in a thread; changing one is a MAJOR governance change (§6).
 

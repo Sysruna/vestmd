@@ -7,6 +7,7 @@ license: "Apache-2.0 OR CC-BY-4.0"
 risk_tier: "tier-2-4-infra-triage"
 linked_role_ids:
   - "urn:rolemd:global:2529:security-appsec-auditor"
+  - "urn:rolemd:global:2529:read-only-infra-auditor"
   - "urn:rolemd:global:1330:chief-technology-officer"
 default_ttl_sec: 600
 max_ttl_sec: 1200

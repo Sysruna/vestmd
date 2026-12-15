@@ -3,6 +3,56 @@
 All notable changes are recorded here. Versions follow the release tags; a contract change is called
 out separately because consumers pin a digest, not a branch.
 
+## v0.2.1 — 2026-12-15 — contract hotfix (byte identity, discovery, 16th role)
+
+Documentation, schema and governance only. **No runtime module changed**; the package version stays
+`0.1.0a1`. No test assertion changed either.
+
+Changed
+- Shared contracts moved from `contracts/` to the single standard path `schemas/contracts/`, and from
+  four files to five: `identifier`, `schema-pin`, `authzen-decision`, `problem` and `receipt`. The
+  files are byte-identical to the published standard ZIP (`sysruna-shared-contracts-v0.2.1.zip`) and
+  to the other five repositories that ship them.
+- One `schemas/contracts/contracts.lock.json` (`lock_version` `0.2.1`) replaces the per-repository
+  lock: each entry carries the SHA-256 **of the file bytes**, the byte count and the `$id`, so a
+  consumer verifies with `sha256sum` and the six copies stay comparable.
+- Every contract `$id` is now the same URI for all products,
+  `https://schemas.sysruna.com/contracts/0.2.1/<name>`, instead of a per-repository raw URL. That is
+  the split this hotfix closes.
+- The dual standard error contract is split in two: `authzen-decision.schema.json` (a denial is
+  `200` + `{"decision": false}`, `additionalProperties: false`) and `problem.schema.json` (RFC 9457,
+  `additionalProperties: true` so §3.2 extension members are allowed, `status` bounded to 400–599).
+- `receipt.schema.json` gains `receipt_type: revocation`, `outcome: closed` / `partial` / `unknown`,
+  `prev_receipt_digest` and `span_id`; `identifier.schema.json` gains the `role`, `overlay`, `api`,
+  `catalog` and `task` URN kinds and allows pre-release/build suffixes and general `https://` pinned
+  URLs.
+- Seed policy mapping: the 16th base role of `rolemd` `v0.2.0`, `read-only-infra-auditor`
+  (`urn:rolemd:global:2529:read-only-infra-auditor`), is bound to
+  `vest-infra-k8s-readonly-triage`. Coverage is 16 of 16 base roles. The fixture
+  `tests/rolemd_snapshot_15.json` gains that one role and keeps its historical v0.2.0 filename, and
+  the cross-check test keeps its name and its assertions unchanged.
+- `.github/workflows/contracts.yml` now verifies byte identity against the lock (bytes + SHA-256),
+  the shared `$id` prefix, Draft 2020-12 validity, every file on disk being in the lock, the wire
+  schema when this repository ships one, and 13 negative / 7 positive controls. The examples folder
+  it used to read is gone; the controls are inline.
+
+Added
+- `docs/CONTRACTS.md` — the normative contract document (rules, the five contracts, URN grammar,
+  identity digest, decision-vs-error table, receipt envelope, six-repository change policy,
+  verification), replacing `contracts/README.md`.
+- `docs/AUTHZEN_ADAPTER.md` §4 — the AuthZEN 1.0 PDP discovery contract
+  (`GET /.well-known/authzen-configuration`): PDP-identifier derivation, unauthenticated request,
+  required `policy_decision_point` / `access_evaluation_endpoint`, the optional members `vestmd`
+  deliberately omits, five reader rules (D1–D5) and the runtime status (**LOCKED**).
+- `.reuse/dep5` — SPDX/REUSE coverage for files that cannot carry a header (JSON schemas, GitHub
+  metadata, verbatim licence texts, the seed policy templates under their dual licence).
+
+Fixed
+- Stale contract paths and counts across `README.md`, `schemas/README.md`, `CONTRIBUTING.md`,
+  `DISPUTES.md`, `LICENSES/README.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `docs/RELEASING.md`,
+  `docs/P0_CONFORMANCE.md` and `docs/TRUST_CHAIN.md`; `docs/P0_CONFORMANCE.md` is now the `v0.2.1`
+  record (17 of 17 documentation items, 7 of 14 protocol items done, 7 locked).
+
 ## v0.2.0 — 2026-12-15 — P0 contract & governance lock
 
 Documentation, schema and governance only. **No runtime module changed**; the package version stays

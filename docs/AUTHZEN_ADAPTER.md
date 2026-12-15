@@ -1,11 +1,13 @@
-# OpenID AuthZEN 1.0 Adapter and Step-Up Contract (`v0.2.0`)
+# OpenID AuthZEN 1.0 Adapter, Discovery and Step-Up Contract (`v0.2.1`)
 
 `vestmd` exposes a drop-in policy decision point (PDP) at `POST /access/v1/evaluation` next to its
 native `POST /v1/vest/check`. This document is the normative contract for that adapter: what a
 caller may rely on, what is forbidden, and which parts of it the current runtime already implements.
 
-Contract artefacts: [`contracts/error.schema.json`](../contracts/error.schema.json) (dual standard
-error), [`contracts/receipt.schema.json`](../contracts/receipt.schema.json) (decision receipt).
+Contract artefacts: [`schemas/contracts/authzen-decision.schema.json`](../schemas/contracts/authzen-decision.schema.json)
+(decision body), [`schemas/contracts/problem.schema.json`](../schemas/contracts/problem.schema.json) (RFC 9457
+problem body), [`schemas/contracts/receipt.schema.json`](../schemas/contracts/receipt.schema.json) (decision
+receipt). The whole set and its digests are in [`docs/CONTRACTS.md`](./CONTRACTS.md).
 
 ## 1. A denial is not an error
 
@@ -26,8 +28,10 @@ Rules:
   `trace_id` matches the audit record so a log line and a refusal can be joined.
 - **R3.** `retryable: false` on `401`/`403` is what tells an autonomous caller to stop and inform its
   owner rather than poll.
-- **R4.** The two body shapes are mutually exclusive; a body with both `decision` and `status` is
-  invalid (`contracts/error.schema.json` `oneOf`, checked by negative control in CI).
+- **R4.** The two body shapes are mutually exclusive and live in two contracts:
+  `authzen-decision.schema.json` closes the decision body (`additionalProperties: false`), so a
+  `decision` body carrying `status` is invalid, and `problem.schema.json` refuses a `status` below
+  `400`. CI enforces both with negative controls.
 
 ## 2. Request and response mapping
 
@@ -97,7 +101,69 @@ A policy enforcement point (PEP) that can set `approved: true` can approve itsel
 4. Where an approval requires several people, the quorum is enforced on **distinct** `approver_id`
    values, and the audit event records the quorum, not just the outcome.
 
-## 4. Conformance status (`v0.2.0`)
+## 4. Discovery: `GET /.well-known/authzen-configuration`
+
+A caller must be able to find the PDP and its endpoints without being configured with them. OpenID
+AuthZEN 1.0 §9 makes that a metadata document at the well-known URI defined by RFC 8615: take the
+**PDP identifier** (an `https` URL with no query and no fragment), and insert
+`/.well-known/authzen-configuration` between the host and any path it has.
+
+| PDP identifier | Metadata URL |
+|---|---|
+| `https://pdp.example.com` | `https://pdp.example.com/.well-known/authzen-configuration` |
+| `https://pdp.example.com/tenant1` | `https://pdp.example.com/.well-known/authzen-configuration/tenant1` |
+
+### 4.1 Request
+
+```http
+GET /.well-known/authzen-configuration HTTP/1.1
+Host: pdp.example.com
+Accept: application/json
+```
+
+Discovery is **unauthenticated**: no bearer token, no DPoP proof, no `Mcp-*` header. A PDP that
+requires a credential to describe itself cannot be discovered, which is the point of the document.
+The response may be cached per the PDP's own `Cache-Control`; a caller holding a cached document must
+re-fetch when an evaluation fails the `policy_decision_point` identity check (D1).
+
+### 4.2 Response
+
+`200 OK`, `Content-Type: application/json` (a `charset` parameter is allowed), body is a JSON object.
+
+```json
+{
+  "policy_decision_point": "https://pdp.example.com",
+  "access_evaluation_endpoint": "https://pdp.example.com/access/v1/evaluation"
+}
+```
+
+| Member | Requirement | `vestmd` binding |
+|---|---|---|
+| `policy_decision_point` | **required** — `https` URL, no query, no fragment | the deployment's public base URL. Behind an L7 credential proxy this is the proxy's public URL, never the loopback bind address. |
+| `access_evaluation_endpoint` | **required** — `https` URL | `<policy_decision_point>/access/v1/evaluation` (§2) |
+| `access_evaluations_endpoint` | optional | **omitted** — the batch Access Evaluations API is not implemented, and the absence of a member is how a PEP learns the PDP cannot serve that API |
+| `search_subject_endpoint`, `search_action_endpoint`, `search_resource_endpoint` | optional | **omitted**, same rule as above |
+| `capabilities` | optional — array of **IANA-registered** capability URNs | **omitted** in `v0.2.1`: `urn:x-sysruna:…` is an experimental namespace that is not in the IANA AuthZEN registry, so publishing it here would advertise a capability a conformant PEP must ignore |
+| `signed_metadata` | optional — a JWS-signed JWT whose claims are metadata parameters, with `iss` | not published in `v0.2.1`; a deployment that publishes one signs with the key set already served at `GET /.well-known/jwks.json`, and its values take precedence over the plain members |
+
+Rules a caller applies to the document:
+
+- **D1.** `policy_decision_point` **must be identical** to the identifier the well-known URL was
+  derived from. On a mismatch the document **must not be used** (PDP mix-up defence).
+- **D2.** Members the caller does not understand are ignored; an unknown member is not an error.
+- **D3.** A member with no value is **omitted**, never `null`, `""`, `[]` or `{}`. A document carrying
+  an empty value is malformed for a strict reader.
+- **D4.** `signed_metadata`, when present, wins over the corresponding plain members; a signature that
+  does not verify against the PDP's published keys is an error, not a fallback to the plain members.
+- **D5.** Discovery never grants authority. Finding an endpoint does not authorise a call to it; the
+  credential is still the `vest+jwt` + DPoP pair (§2) and the policy bound to it.
+
+**Conformance status (`v0.2.1`): LOCKED.** `vestmd/server.py` routes `/health`, `/v1/*`,
+`/access/v1/evaluation` and `/.well-known/jwks.json`; it has no `/.well-known/authzen-configuration`
+route yet, and the PDP identifier is not deployment configuration yet. This section is the contract the
+runtime owner implements against; no runtime module changed in this release.
+
+## 5. Conformance status (`v0.2.1`)
 
 | Requirement | Status | Evidence |
 |---|---|---|
@@ -105,7 +171,8 @@ A policy enforcement point (PEP) that can set `approved: true` can approve itsel
 | `200` for `REQUIRE_HITL` with `context.code = HITL_REQUIRED` | **implemented** | `vestmd/engine.py` step-up branch |
 | Owner approval token + PDP re-evaluation (no `approved` flag) | **implemented** (token path); flag rejection is structural — no flag member is read anywhere | `vestmd/engine.py`, `tests/test_adversarial_cves.py` test 07/09 |
 | Quorum on distinct approvers, single-use consumption | **implemented** | `vestmd/engine.py`, `vestmd/lua/hitl_consume.lua` |
-| RFC 9457 problem bodies with `retryable` + `trace_id` | **pending runtime** | today `/v1/vest/check` returns `403` with `{"ok": false, "error": ...}` and the AuthZEN adapter always answers `200`; the target bodies are fixed by `contracts/error.schema.json` |
+| RFC 9457 problem bodies with `retryable` + `trace_id` | **pending runtime** | today `/v1/vest/check` returns `403` with `{"ok": false, "error": ...}` and the AuthZEN adapter always answers `200`; the target bodies are fixed by `schemas/contracts/problem.schema.json` |
+| `GET /.well-known/authzen-configuration` discovery document | **locked** (§4) — no route exists yet | contract only |
 | `WWW-Authenticate` (RFC 6750) on `401` | **pending runtime** | no `401` path exists yet |
 | `409` for state drift | **implemented** (`http_status=409`), body not yet problem+json | `vestmd/engine.py` |
 
@@ -113,11 +180,11 @@ A policy enforcement point (PEP) that can set `approved: true` can approve itsel
 the `v0.2.0` documentation release on purpose: this tag locks the contract so the runtime can be
 written against it.
 
-## 5. Tests that guard this contract
+## 6. Tests that guard this contract
 
 | Test | Guards |
 |---|---|
 | `tests/test_api_and_authzen.py` | full HTTP lifecycle, MCP headers, AuthZEN adapter shape |
 | `tests/test_adversarial_cves.py` test 07 | JCS parameter substitution, TOCTOU drift, single-use replay |
 | `tests/test_adversarial_cves.py` test 09 | quorum of 2 distinct approvers, `SUPERCEDE` |
-| `contracts/examples/error-*.example.json` + workflow | decision and problem shapes cannot be mixed |
+| `.github/workflows/contracts.yml` negative controls | decision and problem shapes cannot be mixed, and a receipt cannot carry a non-UTC time |

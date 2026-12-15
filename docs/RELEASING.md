@@ -23,7 +23,7 @@ gh run list -R wgd85/vestmd -L 1
 
 # 2. version + contracts
 #    - runtime release: bump pyproject.toml version, then tag
-#    - contract/governance release: pyproject version unchanged, contracts/README.md §6 followed
+#    - contract/governance release: pyproject version unchanged, docs/CONTRACTS.md §6 followed
 python3 -m unittest discover -s tests -v
 
 # 3. annotated tag (never lightweight: the tag carries the release note)
@@ -41,17 +41,17 @@ gh release create vX.Y.Z -R wgd85/vestmd --title "vestmd vX.Y.Z — <summary>" -
    contract and governance lock; the runtime package stays `0.1.0a1`.
 2. **Conformance movement**: which `docs/P0_CONFORMANCE.md` rows changed status, and which are still
    LOCKED for the runtime owner.
-3. **Contract digests**: the four `sha256:` values from `contracts/contracts.lock.json`. If they
-   differ from the previous release, say which URN moved and why.
+3. **Contract digests**: the five `sha256:` values from `schemas/contracts/contracts.lock.json`. If
+   they differ from the previous release, say which contract moved, to which contract version, and why.
 4. **Breaking changes** and the migration line for each.
 5. **Verification**: CI run ids that were green at the tagged commit.
 
 ## 4. Contract releases and `FromFive`
 
-`vestmd` owns the shared contract text. A contract change lands in `vestmd` and `FromFive` in the
-same release window with identical content except `$id` (`contracts/README.md` §6); the two
-`contracts.lock.json` files must contain the same four digests. A release whose lock disagrees with
-`FromFive` is not published.
+`vestmd` owns the shared contract index. A contract change lands in every repository that publishes
+the standard in the same release window, with identical bytes and an identical
+`contracts.lock.json` (`docs/CONTRACTS.md` §6). A release whose lock disagrees with `FromFive` — or
+with the standard's own ZIP — is not published.
 
 ## 5. Rollback
 

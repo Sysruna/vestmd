@@ -6,7 +6,7 @@ licence with an `SPDX-License-Identifier:` line, and the texts below are the aut
 
 | SPDX identifier | Text | Applies to |
 |---|---|---|
-| `Apache-2.0` | [`Apache-2.0.txt`](./Apache-2.0.txt) | Engine (`vestmd/`), HTTP API, Lua scripts, JSON Schemas (`schemas/`, `contracts/`), adversarial test vectors (`tests/`), repository documentation |
+| `Apache-2.0` | [`Apache-2.0.txt`](./Apache-2.0.txt) | Engine (`vestmd/`), HTTP API, Lua scripts, JSON Schemas (`schemas/`, including `schemas/contracts/`), adversarial test vectors (`tests/`), repository documentation |
 | `CC-BY-4.0` | [`CC-BY-4.0.txt`](./CC-BY-4.0.txt) | The seven seed `VEST.md` policy templates under `policies/`, when quoted or adapted as governance documentation |
 
 Seed policy templates are dual-licensed: **`Apache-2.0 OR CC-BY-4.0`**. Choose Apache-2.0 when

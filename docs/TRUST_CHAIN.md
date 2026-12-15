@@ -68,7 +68,7 @@ binds the whole tuple, so a parameter cannot be swapped for a tool with a compat
 Implementation: `vestmd/jcs.py`. The request path currently parses JSON with a permissive decoder,
 so a `NaN` in a request is rejected at digest time (a `400`) rather than as `decision: false` —
 **pending runtime**: the decoder must reject `NaN`/`Infinity` at parse time and answer with the
-dual-standard problem body (`contracts/error.schema.json`).
+dual-standard problem body (`schemas/contracts/problem.schema.json`).
 
 ## 4. Numbers: Invariant-Culture parsing or nothing
 

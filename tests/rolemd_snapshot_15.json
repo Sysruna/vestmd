@@ -55,6 +55,11 @@
     "risk_tier": "medium"
   },
   {
+    "role_id": "urn:rolemd:global:2529:read-only-infra-auditor",
+    "org_layer": "specialist",
+    "risk_tier": "high"
+  },
+  {
     "role_id": "urn:rolemd:global:2529:security-appsec-auditor",
     "org_layer": "oversight",
     "risk_tier": "high"

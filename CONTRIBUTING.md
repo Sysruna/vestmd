@@ -43,20 +43,22 @@ Rules:
 |---|---|
 | Docs, schemas, contracts, governance, seed policy templates, adversarial test vectors | Any upstream credential, private key, token or customer record — never, in any file |
 | Parameter guards, token and revocation logic that keeps the engine **keyless** | A credential store, a proxy that holds upstream secrets, or a SaaS dependency |
-| A dependency the engine genuinely needs, declared in `pyproject.toml` | A forced dependency for the shared contracts: `contracts/` must stay consumable with **zero** runtime dependency |
-| A change to a shared contract made in both `vestmd` and `FromFive` | A contract change that lands in one repository only |
+| A dependency the engine genuinely needs, declared in `pyproject.toml` | A forced dependency for the shared contracts: `schemas/contracts/` must stay consumable with **zero** runtime dependency |
+| A change to a shared contract prepared for all six repositories that publish it | A contract change that lands in one repository only |
 
 ## Changing a shared contract
 
-`contracts/` is shared with [`FromFive`](https://github.com/wgd85/fromfive). Read
-[`contracts/README.md`](contracts/README.md) §6 first.
+`schemas/contracts/` is shared byte-for-byte with the five other repositories that publish the
+standard. Read [`docs/CONTRACTS.md`](docs/CONTRACTS.md) §6 first.
 
 1. Classify the change: additive (**MINOR**) or breaking (**MAJOR**).
-2. Edit the schema here, regenerate `contracts/contracts.lock.json`, and keep the examples in
-   `contracts/examples/` valid — CI validates them and rejects the negative controls.
-3. Land the identical change (except `$id`) in `FromFive` in the same release window.
-4. A published tag is never rewritten: a change means a new version, a new URN suffix and a new
-   pinned URL.
+2. Change the bytes and `schemas/contracts/contracts.lock.json` together. The lock records the SHA-256
+   of each file, and CI fails when the two disagree, when a file is missing, or when a negative
+   control is accepted.
+3. Land the identical bytes in every other repository that publishes the standard in the same release
+   window. There is no per-repository `$id` to adjust any more; the files are the same files.
+4. A published tag is never rewritten: a change means a new contract version, a new `$id` path and new
+   URN suffixes.
 
 ## Fail-closed rule
 

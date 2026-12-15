@@ -1,7 +1,0 @@
-{
-  "decision": false,
-  "context": {
-    "code": "HITL_REQUIRED",
-    "reason": "Step-up approval required for this action"
-  }
-}

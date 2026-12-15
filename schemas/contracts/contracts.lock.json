@@ -1,0 +1,43 @@
+{
+  "lock_version": "0.2.1",
+  "contract_version": "0.2.1",
+  "schema_draft": "https://json-schema.org/draft/2020-12/schema",
+  "contracts": {
+    "identifier.schema.json": {
+      "sha256": "sha256:244c4ee555c3b2468ba28015844b7ce45c35047c5355b5aa455fb7345f42375d",
+      "bytes": 1244,
+      "id": "https://schemas.sysruna.com/contracts/0.2.1/identifier.schema.json"
+    },
+    "schema-pin.schema.json": {
+      "sha256": "sha256:7a9cbb361aaaa527d590db975f4f564386b36fc856cd64ff58f79a45bb700847",
+      "bytes": 1200,
+      "id": "https://schemas.sysruna.com/contracts/0.2.1/schema-pin.schema.json"
+    },
+    "authzen-decision.schema.json": {
+      "sha256": "sha256:a79652652b878ff6eadd19b9cebbd82078aaf507e6332452b2cfd0be2cb28c7a",
+      "bytes": 1298,
+      "id": "https://schemas.sysruna.com/contracts/0.2.1/authzen-decision.schema.json"
+    },
+    "problem.schema.json": {
+      "sha256": "sha256:c51c297098aba6947e612e4f4ef2180bad5e4c6a5e0b056d803e3a725953b4f7",
+      "bytes": 1834,
+      "id": "https://schemas.sysruna.com/contracts/0.2.1/problem.schema.json"
+    },
+    "receipt.schema.json": {
+      "sha256": "sha256:bef14ffaa0a05741162102074c1eb74321f042ab29d2bdd345b010303e3b6d3f",
+      "bytes": 3259,
+      "id": "https://schemas.sysruna.com/contracts/0.2.1/receipt.schema.json"
+    }
+  },
+  "wire_schemas": {
+    "schemas/pulse.schema.json": {
+      "sha256": "sha256:d5ddb7153169e757c83bcc213992c9ba6288bfed87e3e907051c6f170b56b593",
+      "bytes": 1482,
+      "id": "https://schemas.sysruna.com/syncdok/2.0/pulse.schema.json",
+      "shared_by": [
+        "wgd85/syncdok",
+        "wgd85/fromfive"
+      ]
+    }
+  }
+}
