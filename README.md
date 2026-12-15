@@ -89,5 +89,6 @@ python3 -m vestmd.cli serve --port 8081
 
 ## Topics
 
-`ai-agents` · `agent-authorization` · `authzen` · `wimse` · `jit-access` · `least-privilege` · `mcp` ·
-`dpop` · `json-schema` · `zero-trust` · `policy-engine` · `open-source`
+The repository's GitHub topics are `ai-agents` · `open-source` · `policy` · `sandboxing` · `security`.
+`authzen`, `wimse`, `dpop` and `json-schema` are the search terms this release is written around; they
+are declared in the README index above until they are added to the repository topics.
