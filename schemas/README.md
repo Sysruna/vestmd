@@ -5,7 +5,7 @@ Two kinds of JSON Schema live under this folder.
 * [`schemas/contracts/`](./contracts/) — the **shared lightweight contracts** of the standard: five
   Draft 2020-12 documents plus `contracts.lock.json`, shipped byte-identically by the six
   repositories and documented in [`../docs/CONTRACTS.md`](../docs/CONTRACTS.md). Their `$id` is a
-  contract-versioned URI under `https://schemas.sysruna.com/contracts/0.2.1/`, **not** a raw URL of
+  contract-versioned URI under `https://schemas.sysruna.com/contracts/0.2.2/`, **not** a raw URL of
   this repository.
 * The files directly in this folder — **product schemas** of `vestmd`. They are Draft 2020-12, carry a
   `$id` pinned to an immutable tag raw URL (never a branch, because a branch URL silently changes),
@@ -23,18 +23,20 @@ Index at this tag (full URL):
 - `https://raw.githubusercontent.com/wgd85/vestmd/v0.2.0/schemas/audit_event.schema.json`
 - `https://raw.githubusercontent.com/wgd85/vestmd/v0.2.0/schemas/revocation_closure.schema.json`
 
-## Shared contracts at a glance (`v0.2.1`)
+## Shared contracts at a glance (`v0.2.2`)
 
 | Contract | Bytes | `sha256` prefix |
 |---|---|---|
-| `schemas/contracts/identifier.schema.json` | 1244 | `244c4ee5…` |
-| `schemas/contracts/schema-pin.schema.json` | 1200 | `7a9cbb36…` |
-| `schemas/contracts/authzen-decision.schema.json` | 1298 | `a7965265…` |
-| `schemas/contracts/problem.schema.json` | 1834 | `c51c2970…` |
-| `schemas/contracts/receipt.schema.json` | 3259 | `bef14ffa…` |
+| `schemas/contracts/identifier.schema.json` | 1329 | `e9075b28…` |
+| `schemas/contracts/schema-pin.schema.json` | 1221 | `92320fc9…` |
+| `schemas/contracts/authzen-decision.schema.json` | 1319 | `79dc5061…` |
+| `schemas/contracts/problem.schema.json` | 1855 | `9100d00d…` |
+| `schemas/contracts/receipt.schema.json` | 3322 | `f93a9137…` |
 
 `contracts/contracts.lock.json` holds the full digests; `sha256sum schemas/contracts/*.schema.json`
-must reproduce them.
+must reproduce them. The lock also names two wire schemas shared by `syncdok` and `fromfive`
+(`schemas/pulse.schema.json`, `schemas/claim.schema.json`); `vestmd` ships neither, and its check says
+so instead of silently skipping:
 
 ## Versioning
 

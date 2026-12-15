@@ -3,6 +3,45 @@
 All notable changes are recorded here. Versions follow the release tags; a contract change is called
 out separately because consumers pin a digest, not a branch.
 
+## v0.2.2 — 2026-12-15 — contract version close-out (14 URN kinds, byte identity, REUSE)
+
+Documentation, schema and REUSE only. **No runtime module and no test changed**; the package version
+stays `0.1.0a1`.
+
+Changed
+- The five shared contracts and `schemas/contracts/contracts.lock.json` are replaced with the
+  `0.2.2` release, byte-identical to `sysruna-shared-contracts-v0.2.2.zip` and to the other five
+  repositories: identifier `1329` B `sha256:e9075b28…`, schema-pin `1221` B `sha256:92320fc9…`,
+  authzen-decision `1319` B `sha256:79dc5061…`, problem `1855` B `sha256:9100d00d…`, receipt `3322` B
+  `sha256:f93a9137…`, lock `0.2.2`.
+- `identifier.schema.json` / `schema-pin.schema.json` gain the `agent`, `owner` and `adapter` URN kinds
+  (14 kinds in total) and allow a dot inside `<namespace>`, so a reverse-domain label such as
+  `com.stripe/rest` is a valid tool namespace. The kind list stays closed: an unregistered kind is
+  still rejected.
+- `receipt.schema.json` pins `receipt_version` to `"0.2.2"`; every contract `$id` moves to
+  `https://schemas.sysruna.com/contracts/0.2.2/` and the lock's `lock_version` / `contract_version`
+  move with it.
+- `docs/AUTHZEN_ADAPTER.md`: the `resource.type` example is a complete identifier again
+  (`urn:x-sysruna:tool:repo/pull-request@0.1.0`) and the section states that a URN carries its
+  `@MAJOR.MINOR.PATCH` suffix, which kinds exist, and that `rolemd`'s `urn:rolemd:global:<code>:<slug>`
+  seed-policy role identifiers are a separate namespace from the shared grammar.
+- `.reuse/dep5` states the copyright as `2026 Sysruna` throughout (was `2026 vestmd contributors
+  (wgd85)`), and the verbatim `LICENSES/CC-BY-4.0.txt` is attributed to `2013 Creative Commons`, the
+  year the licence text was published.
+- `docs/CONTRACTS.md`, `docs/P0_CONFORMANCE.md`, `README.md`, `schemas/README.md` and the workflow name
+  state contract version `0.2.2`, the real byte counts and digest prefixes, and that the lock's
+  `wire_schemas` now name `schemas/pulse.schema.json` **and** `schemas/claim.schema.json` (shared by
+  `syncdok` and `fromfive`; `vestmd` ships neither and says so).
+- `tools/verify_contracts.py`: receipt controls use `0.2.2`, the previous contract version (`0.2.1`) is
+  the negative control, and the positives now cover the `agent`, `owner` and `adapter` kinds and a
+  reverse-domain namespace — 9 positive / 13 negative controls, up from 7 / 13.
+
+Verification at this tag
+- `python3 -m vestmd.cli validate` — 7 seed policies, 16/16 `rolemd` base roles
+- `python3 -m unittest discover -s tests` — 14/14
+- `python3 tools/verify_contracts.py` — 5 contracts byte-identical to the lock at `0.2.2`, 9 positive
+  and 13 negative controls behaved
+
 ## v0.2.1 — 2026-12-15 — contract hotfix (byte identity, discovery, 16th role)
 
 Documentation, schema and governance only. **No runtime module changed**; the package version stays

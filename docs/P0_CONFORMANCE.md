@@ -1,12 +1,15 @@
-# P0 Conformance Status — `v0.2.1`
+# P0 Conformance Status — `v0.2.2`
 
 Scope of this tag: the P0 audit items of `P0_AUDIT_SPEC_v0.2.md` are **locked as documents,
 schemas and governance**. Runtime code is owned separately (implementation/CLI owner) and is
 deliberately untouched by this release, so every item below states which side of that line it is on.
 
-`v0.2.1` is a hotfix of `v0.2.0`: no requirement was dropped, and the contract set moved to the
-single standard path `schemas/contracts/` with one lock file, byte-identical across the six
-repositories that publish it.
+`v0.2.2` is a mini patch on top of the `v0.2.1` hotfix: no requirement was dropped, and the shared
+contracts moved one contract version (`0.2.2`) while staying byte-identical across the six
+repositories that publish them. The set gained the `agent` / `owner` / `adapter` URN kinds and
+reverse-domain namespaces in `identifier.schema.json`, `receipt_version` moved to `"0.2.2"`, and the
+lock now also names the `schemas/claim.schema.json` lease contract shared by `syncdok` and `fromfive`
+(`vestmd` ships neither wire schema).
 
 Legend: **DONE** = implemented and testable in this repository · **LOCKED** = contract/document
 written and pinned here, runtime not yet written against it · **GAP** = required by the spec and
@@ -17,8 +20,8 @@ missing on both sides.
 | # | P0 requirement | Status | Artefact |
 |---|---|---|---|
 | G1 | Five shared lightweight contracts (zero runtime dependencies) | **DONE** | `schemas/contracts/` — identifier, schema-pin, authzen-decision, problem, receipt, plus `contracts.lock.json` |
-| G2 | `urn:x-sysruna:<kind>:<namespace>/<name>@<semver>` + `sha256:<hex>` | **DONE** | `schemas/contracts/identifier.schema.json`, `docs/CONTRACTS.md` §3 |
-| G3 | JSON Schema Draft 2020-12 + `schema_version` MAJOR.MINOR + versioned `$id` | **DONE** | `schemas/contracts/schema-pin.schema.json`; every contract `$id` under `https://schemas.sysruna.com/contracts/0.2.1/` |
+| G2 | `urn:x-sysruna:<kind>:<namespace>/<name>@<semver>` + `sha256:<hex>` | **DONE** | `schemas/contracts/identifier.schema.json` (14 kinds, reverse-domain namespaces), `docs/CONTRACTS.md` §3 |
+| G3 | JSON Schema Draft 2020-12 + `schema_version` MAJOR.MINOR + versioned `$id` | **DONE** | `schemas/contracts/schema-pin.schema.json`; every contract `$id` under `https://schemas.sysruna.com/contracts/0.2.2/` |
 | G4 | Dual standard error contract (AuthZEN `200`/decision vs RFC 9457 + RFC 6750) | **DONE** (contract) | `schemas/contracts/authzen-decision.schema.json` + `problem.schema.json`, `docs/AUTHZEN_ADAPTER.md` §1 |
 | G5 | Common receipt envelope (execution / decision / settlement / sync / revocation) | **DONE** (contract) | `schemas/contracts/receipt.schema.json` (`outcome: closed\|partial\|unknown`, `prev_receipt_digest`, `span_id`) |
 | G6 | `LICENSES/` with verbatim Apache-2.0 and CC-BY-4.0 texts | **DONE** | `LICENSES/`, `LICENSES/README.md` |
@@ -32,7 +35,7 @@ missing on both sides.
 | G14 | AuthZEN 1.0 PDP discovery contract (`GET /.well-known/authzen-configuration`) | **DONE** (contract) | `docs/AUTHZEN_ADAPTER.md` §4 |
 | G15 | REUSE/SPDX coverage for files that cannot carry a header | **DONE** | `.reuse/dep5`, `LICENSES/` |
 | G16 | `rolemd` `v0.2.0` seed-policy mapping — 16 of 16 base roles | **DONE** | `policies/vest-infra-k8s-readonly-triage.vest.md` (`read-only-infra-auditor`), `tests/test_rolemd_crosscheck.py` |
-| G17 | `v0.2.1` annotated tag | **DONE** | release tag `v0.2.1` |
+| G17 | `v0.2.2` annotated tag | **DONE** | release tag `v0.2.2` |
 
 ## 2. Protocol and engine items
 
@@ -73,7 +76,7 @@ sha256sum schemas/contracts/*.schema.json               # equals the digests in 
 gh run list -R wgd85/vestmd                             # CI green on the release commit
 ```
 
-No runtime module (`vestmd/*.py`, `vestmd/lua/*`) was modified for `v0.2.1`. The package version
-stays `0.1.0a1`: `v0.2.1` is a contract hotfix, not a runtime feature release. The only files under
-`tests/` touched are the `rolemd` snapshot fixture (one role appended for `rolemd` `v0.2.0`); no test
-assertion changed.
+No runtime module (`vestmd/*.py`, `vestmd/lua/*`) was modified for `v0.2.2`. The package version
+stays `0.1.0a1`: `v0.2.2` is a contract-version close-out, not a runtime feature release. Nothing
+under `tests/` changed either: the contract files, the documentation, the REUSE statements and
+`tools/verify_contracts.py` are the whole diff.

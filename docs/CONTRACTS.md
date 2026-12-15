@@ -1,4 +1,4 @@
-# Shared Lightweight Contracts (`v0.2.1`)
+# Shared Lightweight Contracts (`v0.2.2`)
 
 Zero-dependency contracts shared byte-identically by the six repositories
 [`vestmd`](https://github.com/wgd85/vestmd), [`fromfive`](https://github.com/wgd85/fromfive),
@@ -25,20 +25,21 @@ product that consumes the contracts must keep working when another product chang
 
 ## 2. The five contracts and the lock
 
-| File | `$id` (contract version `0.2.1`) | Pins |
+| File | `$id` (contract version `0.2.2`) | Pins |
 |---|---|---|
-| [`identifier.schema.json`](../schemas/contracts/identifier.schema.json) | `…/contracts/0.2.1/identifier.schema.json` | URN grammar (incl. `role` / `overlay` / `api` / `catalog` / `task` kinds, pre-release and build suffixes) + `sha256:` integrity digest + optional pinned URLs and `enforcement` |
-| [`schema-pin.schema.json`](../schemas/contracts/schema-pin.schema.json) | `…/contracts/0.2.1/schema-pin.schema.json` | `schema_version` `MAJOR.MINOR`, URN, digest, pinned URL, `rfc8785-jcs` canonicalisation |
-| [`authzen-decision.schema.json`](../schemas/contracts/authzen-decision.schema.json) | `…/contracts/0.2.1/authzen-decision.schema.json` | AuthZEN 1.0 decision body: `decision` boolean + optional `context` (`reason`, `policy_urn`, `policy_digest`, `step_up_required`, `trace_id`) |
-| [`problem.schema.json`](../schemas/contracts/problem.schema.json) | `…/contracts/0.2.1/problem.schema.json` | RFC 9457 problem body: `type`, `title`, `status` (400–599), `retryable`, `trace_id`, `retry_after_sec`, `tos_tier`, `alternative_api_urn`, `invalid_params`; extension members allowed |
-| [`receipt.schema.json`](../schemas/contracts/receipt.schema.json) | `…/contracts/0.2.1/receipt.schema.json` | Common receipt envelope for `execution` / `decision` / `settlement` / `sync` / `revocation` |
+| [`identifier.schema.json`](../schemas/contracts/identifier.schema.json) | `…/contracts/0.2.2/identifier.schema.json` | URN grammar (14 kinds incl. `role` / `overlay` / `api` / `catalog` / `task` / `agent` / `owner` / `adapter`, reverse-domain namespaces, pre-release and build suffixes) + `sha256:` integrity digest + optional pinned URLs and `enforcement` |
+| [`schema-pin.schema.json`](../schemas/contracts/schema-pin.schema.json) | `…/contracts/0.2.2/schema-pin.schema.json` | `schema_version` `MAJOR.MINOR`, URN, digest, pinned URL, `rfc8785-jcs` canonicalisation |
+| [`authzen-decision.schema.json`](../schemas/contracts/authzen-decision.schema.json) | `…/contracts/0.2.2/authzen-decision.schema.json` | AuthZEN 1.0 decision body: `decision` boolean + optional `context` (`reason`, `policy_urn`, `policy_digest`, `step_up_required`, `trace_id`) |
+| [`problem.schema.json`](../schemas/contracts/problem.schema.json) | `…/contracts/0.2.2/problem.schema.json` | RFC 9457 problem body: `type`, `title`, `status` (400–599), `retryable`, `trace_id`, `retry_after_sec`, `tos_tier`, `alternative_api_urn`, `invalid_params`; extension members allowed |
+| [`receipt.schema.json`](../schemas/contracts/receipt.schema.json) | `…/contracts/0.2.2/receipt.schema.json` | Common receipt envelope for `execution` / `decision` / `settlement` / `sync` / `revocation`; `receipt_version` is `"0.2.2"` |
 
 (`…` abbreviates `https://schemas.sysruna.com`, the `$id` host written into every one of the five files. The `$id` is the same in all six repositories, which is what makes the bytes comparable.)
 
 `schemas/contracts/contracts.lock.json` is the single lock file for the whole standard. It records,
 for each contract, the **SHA-256 of the exact bytes shipped** (plus the byte count and `$id`), and it
 lists the wire schemas that two or more products share under `wire_schemas`
-(`schemas/pulse.schema.json`, shared by `syncdok` and `fromfive`).
+(`schemas/pulse.schema.json` and `schemas/claim.schema.json`, shared by `syncdok` and `fromfive`);
+`vestmd` ships neither of those two and skips them in its own check.
 
 ```bash
 sha256sum schemas/contracts/*.schema.json            # must equal the "sha256" of each lock entry
@@ -54,9 +55,15 @@ break, and CI fails on it.
 urn:x-sysruna:<kind>:<namespace>/<name>@<MAJOR>.<MINOR>.<PATCH>[-<prerelease>][+<build>]
        ^^^^^^^^^ kind = contract | schema | policy | tool | receipt | event
                        | role | overlay | api | catalog | task
+                       | agent | owner | adapter
 ```
 
-* `<namespace>` and `<name>` are lowercase letters, digits, `-`, `_`, `.`.
+* `<namespace>` and `<name>` are lowercase letters, digits, `-`, `_`, `.`. A namespace may be a
+  reverse-domain label (`com.stripe/rest`), which is why the dot is allowed there; the leading
+  character is still `[a-z0-9]`, so a namespace cannot start with a separator.
+* The 14 kinds are closed: `agent`, `owner` and `adapter` were added in contract version `0.2.2`
+  so that an agent identity, an accountable owner and a third-party API adapter each have a kind of
+  their own instead of borrowing `role` or `api`.
 * The version is the **contract version**, not the product version. A pre-release suffix
   (`@0.3.0-rc.1`) is allowed for a contract under review; `MAJOR.MINOR.PATCH` alone means released.
 * `x-` marks an experimental, non-registered namespace: nothing resolves it over DNS, and no network
@@ -94,7 +101,7 @@ A `decision` body carrying a `status` member is invalid, and so is a problem bod
 
 ## 5. Receipt envelope
 
-Required in every receipt: `receipt_version` (`"0.2.1"`), `receipt_id` (≤128), `receipt_type`
+Required in every receipt: `receipt_version` (`"0.2.2"`), `receipt_id` (≤128), `receipt_type`
 (`execution` | `decision` | `settlement` | `sync` | `revocation`), `issued_at` (RFC 3339, `Z` only),
 `actor_urn`, `outcome`, `payload_digest` (SHA-256 over the JCS form of the payload).
 
@@ -135,8 +142,11 @@ CI runs `.github/workflows/contracts.yml` on every push and pull request:
 * `lock_version` equals the contract version in the lock and in the shipped filenames' `$id` path;
 * the negative controls are rejected (a denial carrying an HTTP status, a decision that is not a
   boolean, a problem body with a `2xx` status or a missing `retryable`, a receipt with a non-UTC
-  timestamp or a `0.2` `receipt_version`, an identifier URN without a patch version, a `schema-pin`
-  whose version is not `MAJOR.MINOR`);
+  timestamp, an outcome outside the enum or the previous `0.2.1` version, an identifier URN without
+  a patch version or with an unregistered kind or an uppercase namespace, a `schema-pin` whose
+  version is not `MAJOR.MINOR`);
+* the positive controls are accepted, including one URN for each of the `agent`, `owner` and
+  `adapter` kinds and a reverse-domain namespace;
 * when `schemas/pulse.schema.json` is shipped by this repository, its bytes and digest are verified
   against the `wire_schemas` entry of the same lock.
 

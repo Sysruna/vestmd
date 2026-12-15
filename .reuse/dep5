@@ -7,16 +7,16 @@ Source: https://github.com/wgd85/vestmd
 # are licensed here. Source files keep their own in-file `SPDX-License-Identifier:` line,
 # which takes precedence over this file.
 Files: *
-Copyright: 2026 vestmd contributors (wgd85)
+Copyright: 2026 Sysruna
 License: Apache-2.0
 
 Files: policies/*.vest.md
-Copyright: 2026 vestmd contributors (wgd85)
+Copyright: 2026 Sysruna
 License: Apache-2.0 OR CC-BY-4.0
 
 Files: schemas/*.json
  schemas/contracts/*
-Copyright: 2026 vestmd contributors (wgd85)
+Copyright: 2026 Sysruna
 License: Apache-2.0
 
 Files: LICENSES/Apache-2.0.txt
@@ -24,9 +24,9 @@ Copyright: 2004 The Apache Software Foundation
 License: Apache-2.0
 
 Files: LICENSES/CC-BY-4.0.txt
-Copyright: 2026 Creative Commons
+Copyright: 2013 Creative Commons
 License: CC-BY-4.0
 
 Files: .reuse/dep5
-Copyright: 2026 vestmd contributors (wgd85)
+Copyright: 2026 Sysruna
 License: Apache-2.0

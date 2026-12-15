@@ -4,7 +4,12 @@
 
 `vestmd` is the open-core companion to [`rolemd` (`ROLE.md`)](https://github.com/wgd85/rolemd). While `ROLE.md` defines *static* agent roles, risk tiers, and regulatory disclaimers, **`VEST.md`** enforces *session-scoped* Just-In-Time (JIT) authority: issuing sender-constrained tokens, monotonically attenuating sub-agent delegations, blocking parameter-level Confused Deputy bypasses, verifying single-use HITL approvals against TOCTOU drift, and executing O(1) cascade revocation.
 
-> **Status: `v0.2.0` is a contract and governance lock.** It pins the shared lightweight contracts, the P0 audit decisions and the repository governance. The runtime package remains `0.1.0a1`; `docs/P0_CONFORMANCE.md` states exactly which P0 items are implemented and which are locked for the runtime owner. No runtime module changed in this release.
+> **Status: `v0.2.2` is the contract-version close-out on top of the `v0.2.1` hotfix.** It ships the
+> shared contracts as byte-identical copies of `sysruna-shared-contracts-v0.2.2.zip` (14 URN kinds,
+> reverse-domain namespaces, `receipt_version: "0.2.2"`) and brings the AuthZEN adapter example URNs and
+> the REUSE/SPDX statements in line with that standard. The runtime package remains `0.1.0a1`;
+> `docs/P0_CONFORMANCE.md` states exactly which P0 items are implemented and which are locked for the
+> runtime owner. No runtime module changed in this release.
 
 ## Standard Positioning (2026)
 - **IETF WIMSE / AIMS (`draft-ietf-wimse-aims-01`)**: Implements the declarative policy format & mission-to-authority scoping layer intentionally left out-of-scope by AIMS §10.1 & §12, and emits all 7 required AIMS §11 audit fields (`vestmd.audit.v1`).
@@ -24,21 +29,21 @@
 5. **7 Seed `VEST.md` Policies**: Covering OWASP MCP Risk Tiers 0–4 and mapped 1:1 to all 16 base roles of `rolemd` `v0.2.0` (the 16th, `read-only-infra-auditor`, is bound to the read-only infra triage policy).
 6. **Multi-hop trust chain**: `child.exp <= parent.exp`, monotonic scope attenuation, depth and fan-out bounds, O(1) cascade revocation (`docs/TRUST_CHAIN.md`).
 
-## Shared lightweight contracts (`v0.2.1`)
+## Shared lightweight contracts (`v0.2.2`)
 
 Five JSON Schema contracts with zero runtime dependencies, shipped **byte-identically** by all six
 repositories of the standard (`vestmd`, `fromfive`, `rolemd`, `agentapis`, `syncdok`, `vroker`) at the
 single path `schemas/contracts/`, with one `contracts.lock.json` that pins the SHA-256 of every file.
-Every contract carries the same `$id` under `https://schemas.sysruna.com/contracts/0.2.1/`, so the same
+Every contract carries the same `$id` under `https://schemas.sysruna.com/contracts/0.2.2/`, so the same
 document resolves to the same URL from every product — no per-repository variant.
 
 | Contract | Bytes | `sha256` prefix |
 |---|---|---|
-| [`schemas/contracts/identifier.schema.json`](./schemas/contracts/identifier.schema.json) — URN + digest | 1244 | `244c4ee5…` |
-| [`schemas/contracts/schema-pin.schema.json`](./schemas/contracts/schema-pin.schema.json) — version & pin | 1200 | `7a9cbb36…` |
-| [`schemas/contracts/authzen-decision.schema.json`](./schemas/contracts/authzen-decision.schema.json) — AuthZEN 1.0 decision | 1298 | `a7965265…` |
-| [`schemas/contracts/problem.schema.json`](./schemas/contracts/problem.schema.json) — RFC 9457 problem | 1834 | `c51c2970…` |
-| [`schemas/contracts/receipt.schema.json`](./schemas/contracts/receipt.schema.json) — receipt envelope | 3259 | `bef14ffa…` |
+| [`schemas/contracts/identifier.schema.json`](./schemas/contracts/identifier.schema.json) — URN + digest | 1329 | `e9075b28…` |
+| [`schemas/contracts/schema-pin.schema.json`](./schemas/contracts/schema-pin.schema.json) — version & pin | 1221 | `92320fc9…` |
+| [`schemas/contracts/authzen-decision.schema.json`](./schemas/contracts/authzen-decision.schema.json) — AuthZEN 1.0 decision | 1319 | `79dc5061…` |
+| [`schemas/contracts/problem.schema.json`](./schemas/contracts/problem.schema.json) — RFC 9457 problem | 1855 | `9100d00d…` |
+| [`schemas/contracts/receipt.schema.json`](./schemas/contracts/receipt.schema.json) — receipt envelope | 3322 | `f93a9137…` |
 
 Rules (full text in [`docs/CONTRACTS.md`](./docs/CONTRACTS.md), digests in
 [`schemas/contracts/contracts.lock.json`](./schemas/contracts/contracts.lock.json)): a policy **denial**
