@@ -28,10 +28,10 @@ Changed
 - `.reuse/dep5` states the copyright as `2026 Sysruna` throughout (was `2026 vestmd contributors
   (wgd85)`), and the verbatim `LICENSES/CC-BY-4.0.txt` is attributed to `2013 Creative Commons`, the
   year the licence text was published.
-- `docs/CONTRACTS.md`, `docs/P0_CONFORMANCE.md`, `README.md`, `schemas/README.md` and the workflow name
-  state contract version `0.2.2`, the real byte counts and digest prefixes, and that the lock's
-  `wire_schemas` now name `schemas/pulse.schema.json` **and** `schemas/claim.schema.json` (shared by
-  `syncdok` and `fromfive`; `vestmd` ships neither and says so).
+- `docs/CONTRACTS.md`, `docs/P0_CONFORMANCE.md`, `README.md`, `schemas/README.md` state contract version
+  `0.2.2`, the real byte counts and digest prefixes, and that the lock's `wire_schemas` now name
+  `schemas/pulse.schema.json` **and** `schemas/claim.schema.json` (shared by `syncdok` and `fromfive`;
+  `vestmd` ships neither and says so).
 - `tools/verify_contracts.py`: receipt controls use `0.2.2`, the previous contract version (`0.2.1`) is
   the negative control, and the positives now cover the `agent`, `owner` and `adapter` kinds and a
   reverse-domain namespace — 9 positive / 13 negative controls, up from 7 / 13.
