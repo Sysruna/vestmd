@@ -48,5 +48,6 @@ python3 -m vestmd.cli serve --port 8081
 - [`docs/PROXY_INTEGRATION.md`](docs/PROXY_INTEGRATION.md) — how to sit `vestmd` behind your own credential proxy, and which upstream Revocation Closure barriers the operator side must run.
 
 ## License
-- Engine, schemas, Lua scripts, tests: **Apache-2.0**
-- Seed `VEST.md` policy templates (`policies/`): **Apache-2.0 OR CC-BY-4.0**
+- Copyright 2026 vestmd contributors (wgd85).
+- Engine, schemas, Lua scripts, tests: **Apache-2.0** — see [LICENSE](./LICENSE).
+- Seed `VEST.md` policy templates (`policies/`): **Apache-2.0 OR CC-BY-4.0** — see [LICENSE-POLICIES](./LICENSE-POLICIES).
