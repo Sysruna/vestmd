@@ -9,8 +9,10 @@ LICENSES/Apache-2.0.txt). The seven seed VEST.md policy templates under
 policies/ are dual-licensed under "Apache-2.0 OR CC-BY-4.0"; see
 LICENSE-POLICIES and LICENSES/CC-BY-4.0.txt.
 
-The shared contract documents under contracts/ are identical, apart from the
-"$id" member, to those published in FromFive (https://github.com/wgd85/fromfive).
+The shared contract documents under schemas/contracts/ are byte-identical to
+those published by the other repositories of the standard (fromfive, rolemd,
+agentapis, syncdok, vroker); schemas/contracts/contracts.lock.json records the
+SHA-256 of each file, and the same lock is published by every one of them.
 
 Third-party notices
 

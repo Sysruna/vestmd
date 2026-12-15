@@ -21,6 +21,7 @@ import jsonschema
 
 DRAFT = "https://json-schema.org/draft/2020-12/schema"
 ID_PREFIX = "https://schemas.sysruna.com/contracts/"
+HOST_PREFIX = "https://schemas.sysruna.com/"
 
 ROOT = pathlib.Path(".").resolve()
 CDIR = ROOT / "schemas" / "contracts"
@@ -121,7 +122,7 @@ def main() -> int:
         errors.append(f"schema_draft must be JSON Schema Draft 2020-12, "
                       f"got {lock.get('schema_draft')!r}")
 
-    def verify(rel_path: pathlib.Path, entry: dict, role: str) -> dict:
+    def verify(rel_path: pathlib.Path, entry: dict, role: str, id_root: str) -> dict:
         path = ROOT / rel_path
         name = path.name
         raw = path.read_bytes()
@@ -135,9 +136,8 @@ def main() -> int:
         if doc.get("$schema") != DRAFT:
             errors.append(f"{role}: {rel_path} $schema must be Draft 2020-12")
         sid = str(doc.get("$id", ""))
-        if not sid.startswith(f"{ID_PREFIX}{version}/"):
-            errors.append(f"{role}: {rel_path} $id must sit under {ID_PREFIX}{version}/, "
-                          f"got {sid!r}")
+        if not sid.startswith(id_root):
+            errors.append(f"{role}: {rel_path} $id must sit under {id_root}, got {sid!r}")
         elif sid.rsplit("/", 1)[-1] != name:
             errors.append(f"{role}: {rel_path} $id filename {sid.rsplit('/', 1)[-1]!r} != {name!r}")
         if entry.get("id") != sid:
@@ -154,7 +154,7 @@ def main() -> int:
         if not (ROOT / rel).is_file():
             errors.append(f"contracts: {name} named in the lock is missing")
             continue
-        schemas[name] = verify(rel, entry, "contracts")
+        schemas[name] = verify(rel, entry, "contracts", f"{ID_PREFIX}{version}/")
 
     on_disk = {p.name for p in CDIR.glob("*.json")} - {"contracts.lock.json"}
     if on_disk != set(lock.get("contracts", {})):
@@ -169,7 +169,22 @@ def main() -> int:
                   f"(shared_by {entry.get('shared_by')})")
             continue
         wire_shipped.append(rel_str)
-        verify(pathlib.Path(rel_str), entry, "wire")
+        # register it under its filename so the wire schema's own controls run here too
+        schemas[pathlib.Path(rel_str).name] = verify(pathlib.Path(rel_str), entry, "wire", HOST_PREFIX)
+
+    # Examples for a wire schema stay with the schema, not with this product's own spec folder.
+    examples = 0
+    for example in sorted((ROOT / "schemas" / "examples").glob("*.example.json")):
+        target = example.name.split(".")[0] + ".schema.json"
+        schema_path = ROOT / "schemas" / target
+        if not schema_path.is_file():
+            errors.append(f"schemas/examples/{example.name}: no schemas/{target} to validate against")
+            continue
+        examples += 1
+        schema = schemas.get(target) or json.loads(schema_path.read_text(encoding="utf-8"))
+        instance = json.loads(example.read_text(encoding="utf-8"))
+        for err in jsonschema.Draft202012Validator(schema).iter_errors(instance):
+            errors.append(f"schemas/examples/{example.name}: {err.json_path}: {err.message}")
 
     positives, negatives = jcs_controls()
     checked_pos = checked_neg = 0
@@ -192,8 +207,8 @@ def main() -> int:
             print(f"::error::{e}")
         return 1
     print(f"OK: {len(schemas)} contracts byte-identical to the lock at version {version}, "
-          f"{len(wire_shipped)} wire schema(s) verified, {checked_pos} positive and "
-          f"{checked_neg} negative controls behaved")
+          f"{len(wire_shipped)} wire schema(s) verified, {examples} wire example(s) valid, "
+          f"{checked_pos} positive and {checked_neg} negative controls behaved")
     return 0
 
 
