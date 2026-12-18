@@ -1,0 +1,27 @@
+# vestmd (VEST.md)
+
+> Open-source JIT least-privilege delegation, OpenID AuthZEN 1.0 PDP adapter, confused-deputy parameter guards, and O(1) cascade revocation engine for AI agents.
+
+`vestmd` pairs with `rolemd` to enforce session-scoped capability leases via DPoP-bound Ed25519 tokens (`vest+jwt`), deep argument inspection guards (`sql_ast_readonly`, `canonical_path_and_git`, `ssrf_dns_pin`, `argv_typed`), RFC 8785 JCS single-use HITL approval receipts, and atomic Redis Lua revocation closures.
+
+## Standards & Architecture
+
+- OpenID AuthZEN 1.0: `POST /access/v1/evaluation` (`HTTP 200` + `{"decision": false}` on denial) and `GET /.well-known/authzen-configuration`
+- IETF WIMSE / AIMS (`draft-ietf-wimse-aims-01`) mission-to-authority scoping and 7 §11 audit fields
+- RFC 9449 DPoP sender-constrained Ed25519 tokens (`typ: "vest+jwt"`)
+- MCP Authorization (`Mcp-Method`, `Mcp-Name` pre-body routing hints)
+- RFC 8785 JCS HITL binding & TOCTOU `context_state_hash` verification
+- Contracts `v0.2.2` + Apache-2.0 engine / Apache-2.0 OR CC-BY-4.0 seed templates
+
+## Quickstart Commands
+
+- Validate policies & cross-check `rolemd` URNs: `python3 -m vestmd.cli validate`
+- Run adversarial & AuthZEN test suite: `python3 -m unittest discover -s tests -v`
+- Run keyless policy HTTP server: `python3 -m vestmd.cli serve --port 8081`
+
+## Canonical Docs
+
+- [AUTHZEN_ADAPTER.md](https://github.com/Sysruna/vestmd/blob/main/docs/AUTHZEN_ADAPTER.md)
+- [TRUST_CHAIN.md](https://github.com/Sysruna/vestmd/blob/main/docs/TRUST_CHAIN.md)
+- [P0_CONFORMANCE.md](https://github.com/Sysruna/vestmd/blob/main/docs/P0_CONFORMANCE.md)
+- [CONTRACTS.md](https://github.com/Sysruna/vestmd/blob/main/docs/CONTRACTS.md)

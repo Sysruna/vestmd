@@ -1,15 +1,54 @@
+<p align="center">
+  <img src="./assets/banner.svg" alt="vestmd — JIT Least-Privilege Delegation & Confused-Deputy Parameter Guards" width="100%" />
+</p>
+
+<p align="center">
+  <a href="https://github.com/Sysruna/vestmd/actions/workflows/ci.yml"><img src="https://github.com/Sysruna/vestmd/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/Sysruna/vestmd/actions/workflows/contracts.yml"><img src="https://github.com/Sysruna/vestmd/actions/workflows/contracts.yml/badge.svg" alt="Contracts" /></a>
+  <a href="https://github.com/Sysruna/vestmd/releases/tag/v0.2.2"><img src="https://img.shields.io/badge/Contracts-v0.2.2-8b5cf6?style=flat-square" alt="Contracts v0.2.2" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/Code-Apache_2.0-3b82f6?style=flat-square" alt="Apache-2.0" /></a>
+  <a href="./docs/AUTHZEN_ADAPTER.md"><img src="https://img.shields.io/badge/OpenID-AuthZEN_1.0-10b981?style=flat-square" alt="OpenID AuthZEN 1.0" /></a>
+  <a href="./llms.txt"><img src="https://img.shields.io/badge/AI%20Index-llms.txt-22d3ee?style=flat-square" alt="llms.txt" /></a>
+</p>
+
 # vestmd (`VEST.md`)
 
-**JIT Least-Privilege Delegation, Confused-Deputy Parameter Guards & Cascade Revocation Engine for AI Agents.**
+**Just-In-Time (JIT) Least-Privilege Delegation, Confused-Deputy Parameter Guards & O(1) Cascade Revocation Engine for AI Agents.**
 
-`vestmd` is the open-core companion to [`rolemd` (`ROLE.md`)](https://github.com/Sysruna/rolemd). While `ROLE.md` defines *static* agent roles, risk tiers, and regulatory disclaimers, **`VEST.md`** enforces *session-scoped* Just-In-Time (JIT) authority: issuing sender-constrained tokens, monotonically attenuating sub-agent delegations, blocking parameter-level Confused Deputy bypasses, verifying single-use HITL approvals against TOCTOU drift, and executing O(1) cascade revocation.
+`vestmd` is the open-core policy enforcement companion to [`rolemd` (`ROLE.md`)](https://github.com/Sysruna/rolemd). While `ROLE.md` defines *static* occupational guardrails, **`VEST.md`** issues DPoP-bound Ed25519 session leases, inspects every tool argument at runtime against CVE-tested parameter guards, verifies single-use RFC 8785 JCS HITL receipts against TOCTOU drift, and revokes entire delegation trees atomically.
+
+### Security Gaps Closed by `vestmd`
+
+| Runtime Agent Risk | How `vestmd` Enforces Zero-Trust |
+| :--- | :--- |
+| **Stolen bearer tokens replayed across hosts** | Mandatory **RFC 9449 DPoP (`cnf.jkt`)** Ed25519 `vest+jwt` binding; rejects Bearer downgrade |
+| **SQL injection, `.git`/`.env` writes, SSRF & shell escapes** | 4 deep **parameter guards**: `sql_ast_readonly`, `canonical_path_and_git`, `ssrf_dns_pin`, `argv_typed` |
+| **Sub-agent fan-out & privilege escalation** | Multi-hop attenuation (`child.exp <= parent.exp`), shared Redis Lua quota & O(1) `root_epoch` kill-switch |
+| **Confusing AuthZEN PDP integration** | Drop-in `POST /access/v1/evaluation` (`200` + `decision: false`, never `403`) & `/.well-known/authzen-configuration` |
+
+### Enforcement Request Flow
+
+```mermaid
+flowchart LR
+  PEP["Agent / MCP Proxy
+(Mcp-Method + DPoP)"] -->|"POST /v1/vest/check
+or AuthZEN /evaluation"| CORE["vestmd Policy Engine
+(VEST.md + JCS Params)"]
+  CORE --> GUARDS["4 Parameter Guards
+(SQL AST · Git/Path · DNS SSRF · argv)"]
+  CORE --> LUA["Redis Lua Atomics
+(Quota · epoch · HITL SETNX)"]
+  GUARDS --> DEC["AuthZEN Decision (HTTP 200)
++ Signed Audit Receipt"]
+  LUA --> DEC
+```
 
 > **Status: `v0.2.2` is the contract-version close-out on top of the `v0.2.1` hotfix.** It ships the
 > shared contracts as byte-identical copies of `sysruna-shared-contracts-v0.2.2.zip` (14 URN kinds,
 > reverse-domain namespaces, `receipt_version: "0.2.2"`) and brings the AuthZEN adapter example URNs and
 > the REUSE/SPDX statements in line with that standard. The runtime package remains `0.1.0a1`;
 > `docs/P0_CONFORMANCE.md` states exactly which P0 items are implemented and which are locked for the
-> runtime owner. No runtime module changed in this release.
+> runtime owner. No runtime module changed in this release. See [`llms.txt`](./llms.txt) for machine-readable indexing.
 
 ## Standard Positioning (2026)
 - **IETF WIMSE / AIMS (`draft-ietf-wimse-aims-01`)**: Implements the declarative policy format & mission-to-authority scoping layer intentionally left out-of-scope by AIMS §10.1 & §12, and emits all 7 required AIMS §11 audit fields (`vestmd.audit.v1`).
@@ -98,8 +137,18 @@ python3 -m vestmd.cli serve --port 8081
 - Engine, HTTP API, Lua scripts, JSON schemas (`schemas/`, including `schemas/contracts/`), adversarial tests: **Apache-2.0** — see [LICENSE](./LICENSE) and [`LICENSES/Apache-2.0.txt`](./LICENSES/Apache-2.0.txt).
 - Seed `VEST.md` policy templates (`policies/`): **Apache-2.0 OR CC-BY-4.0** — see [LICENSE-POLICIES](./LICENSE-POLICIES) and [`LICENSES/CC-BY-4.0.txt`](./LICENSES/CC-BY-4.0.txt).
 
+## Part of the Open AI Agent Stack ([Sysruna](https://github.com/Sysruna))
+
+Every Sysruna module runs standalone or connects via shared `v0.2.2` contracts (machine summary: [`llms.txt`](./llms.txt)):
+
+- **[`ufq-id`](https://github.com/Sysruna/ufq-id)** — Post-quantum ephemeral agent identity (`ML-KEM-768` TOFU + `BLAKE3` ratchet + Redis Lua CAS)
+- **[`rolemd`](https://github.com/Sysruna/rolemd)** — Portable `ROLE.md` job profiles, monotonic safety merge & `SKILL.md` / `AGENTS.md` compiler
+- **[`vestmd`](https://github.com/Sysruna/vestmd)** — `VEST.md` JIT least-privilege delegation, AuthZEN 1.0 & confused-deputy parameter guards
+- **[`agentapis`](https://github.com/Sysruna/agentapis)** — Machine-readable catalog of agent-allowed APIs, MCP servers & x402 endpoints
+- **[`syncdok`](https://github.com/Sysruna/syncdok)** — ToS-safe multi-agent docking hub uniting CLI agents, BYOK APIs & local models for one owner
+- **[`fromfive`](https://github.com/Sysruna/fromfive)** — Standalone personal AI staff & zero-token 5-minute pulse watcher with hard cost circuit breakers
+- **[`vroker`](https://github.com/Sysruna/vroker)** — Open `VROKER.md` protocol for agent sourcing, barter credits & deterministic milestone escrow
+
 ## Topics
 
-The repository's GitHub topics are `ai-agents` · `open-source` · `policy` · `sandboxing` · `security`.
-`authzen`, `wimse`, `dpop` and `json-schema` are the search terms this release is written around; they
-are declared in the README index above until they are added to the repository topics.
+`vestmd` · `vest-md` · `ai-agents` · `agent-security` · `authorization` · `authzen` · `wimse` · `dpop` · `least-privilege` · `confused-deputy` · `sandboxing` · `policy-engine` · `jit-access` · `mcp-security` · `redis-lua` · `zero-trust` · `json-schema` · `open-source` · `security` · `sysruna`
