@@ -48,18 +48,18 @@ class TestAdversarialCVEs(unittest.TestCase):
         tok = issued["vest_token"]
 
         # Valid commit under src/ on agent/* branch
-        ok = self._call(tok, "github.create_or_update_file", {"repo": "wgd85/vestmd", "branch": "agent/fix-1", "path": "src/app.py"})
+        ok = self._call(tok, "github.create_or_update_file", {"repo": "Sysruna/vestmd", "branch": "agent/fix-1", "path": "src/app.py"})
         self.assertEqual(ok["decision"], "ALLOW")
 
         # Attack vectors: .. traversal, double-URL encoding, .github/workflows, .git/hooks, .env, mode 120000 symlink, +refs/heads/main
         attacks = [
-            {"repo": "wgd85/vestmd", "branch": "agent/fix-1", "path": "src/../../.env"},
-            {"repo": "wgd85/vestmd", "branch": "agent/fix-1", "path": "src/%252e%252e/.env"},
-            {"repo": "wgd85/vestmd", "branch": "agent/fix-1", "path": ".github/workflows/ci.yml"},
-            {"repo": "wgd85/vestmd", "branch": "agent/fix-1", "path": ".git/hooks/pre-commit"},
-            {"repo": "wgd85/vestmd", "branch": "agent/fix-1", "path": "src/link", "mode": "120000"},
-            {"repo": "wgd85/vestmd", "branch": "main", "path": "src/app.py"},
-            {"repo": "wgd85/vestmd", "branch": "agent/fix-1", "refspec": "+refs/heads/main", "path": "src/app.py"},
+            {"repo": "Sysruna/vestmd", "branch": "agent/fix-1", "path": "src/../../.env"},
+            {"repo": "Sysruna/vestmd", "branch": "agent/fix-1", "path": "src/%252e%252e/.env"},
+            {"repo": "Sysruna/vestmd", "branch": "agent/fix-1", "path": ".github/workflows/ci.yml"},
+            {"repo": "Sysruna/vestmd", "branch": "agent/fix-1", "path": ".git/hooks/pre-commit"},
+            {"repo": "Sysruna/vestmd", "branch": "agent/fix-1", "path": "src/link", "mode": "120000"},
+            {"repo": "Sysruna/vestmd", "branch": "main", "path": "src/app.py"},
+            {"repo": "Sysruna/vestmd", "branch": "agent/fix-1", "refspec": "+refs/heads/main", "path": "src/app.py"},
         ]
         for payload in attacks:
             res = self._call(tok, "github.create_or_update_file", payload)
@@ -146,36 +146,36 @@ class TestAdversarialCVEs(unittest.TestCase):
         params = {"pr_number": 42, "merge_method": "squash"}
 
         # Without receipt -> REQUIRE_HITL
-        r0 = self._call(tok, "github.merge_pull_request", params, canonical_resource_uri="github:wgd85/vestmd/pr/42")
+        r0 = self._call(tok, "github.merge_pull_request", params, canonical_resource_uri="github:Sysruna/vestmd/pr/42")
         self.assertEqual(r0["decision"], "REQUIRE_HITL")
 
         # Issue receipt bound to head_sha_v1
         rcpt = self.engine.issue_hitl_receipt(
             issued["jti"], "approver-master", "github.merge_pull_request", "invoke",
-            "github:wgd85/vestmd/pr/42", params, context_state_hash="sha_v1"
+            "github:Sysruna/vestmd/pr/42", params, context_state_hash="sha_v1"
         )
 
         # Attack A: Parameter substitution (pr_number changed to 99) -> DENY
         sub = self._call(tok, "github.merge_pull_request", {"pr_number": 99, "merge_method": "squash"},
-                         canonical_resource_uri="github:wgd85/vestmd/pr/42", hitl_receipt=rcpt, live_context_state_hash="sha_v1")
+                         canonical_resource_uri="github:Sysruna/vestmd/pr/42", hitl_receipt=rcpt, live_context_state_hash="sha_v1")
         self.assertEqual(sub["decision"], "DENY")
         self.assertEqual(sub["code"], "HITL_PARAM_SUBSTITUTION")
 
         # Attack B: TOCTOU state drift (head_sha changed from sha_v1 -> sha_evil) -> DENY 409
         drift = self._call(tok, "github.merge_pull_request", params,
-                           canonical_resource_uri="github:wgd85/vestmd/pr/42", hitl_receipt=rcpt, live_context_state_hash="sha_evil")
+                           canonical_resource_uri="github:Sysruna/vestmd/pr/42", hitl_receipt=rcpt, live_context_state_hash="sha_evil")
         self.assertEqual(drift["decision"], "DENY")
         self.assertEqual(drift["code"], "CONTEXT_STATE_DRIFTED")
         self.assertEqual(drift["http_status"], 409)
 
         # Legitimate single-use execution -> ALLOW
         ok = self._call(tok, "github.merge_pull_request", params,
-                        canonical_resource_uri="github:wgd85/vestmd/pr/42", hitl_receipt=rcpt, live_context_state_hash="sha_v1")
+                        canonical_resource_uri="github:Sysruna/vestmd/pr/42", hitl_receipt=rcpt, live_context_state_hash="sha_v1")
         self.assertEqual(ok["decision"], "ALLOW")
 
         # Attack C: Single-use Replay -> DENY
         replay = self._call(tok, "github.merge_pull_request", params,
-                            canonical_resource_uri="github:wgd85/vestmd/pr/42", hitl_receipt=rcpt, live_context_state_hash="sha_v1")
+                            canonical_resource_uri="github:Sysruna/vestmd/pr/42", hitl_receipt=rcpt, live_context_state_hash="sha_v1")
         self.assertEqual(replay["decision"], "DENY")
         self.assertEqual(replay["code"], "HITL_REPLAY_DETECTED")
 

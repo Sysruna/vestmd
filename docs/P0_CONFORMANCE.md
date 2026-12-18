@@ -73,7 +73,7 @@ python3 -m vestmd.cli validate                          # 7 seed policies, 16/16
 python3 -m unittest discover -s tests -v                # 3 gates, incl. adversarial vectors
 # contracts workflow: draft + $id + byte digest vs lock + negative controls
 sha256sum schemas/contracts/*.schema.json               # equals the digests in contracts.lock.json
-gh run list -R wgd85/vestmd                             # CI green on the release commit
+gh run list -R Sysruna/vestmd                             # CI green on the release commit
 ```
 
 No runtime module (`vestmd/*.py`, `vestmd/lua/*`) was modified for `v0.2.2`. The package version

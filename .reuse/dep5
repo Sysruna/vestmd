@@ -1,7 +1,7 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: vestmd
-Upstream-Contact: https://github.com/wgd85/vestmd/issues
-Source: https://github.com/wgd85/vestmd
+Upstream-Contact: https://github.com/Sysruna/vestmd/issues
+Source: https://github.com/Sysruna/vestmd
 
 # Files that cannot carry an SPDX header (JSON, GitHub metadata, verbatim licence texts)
 # are licensed here. Source files keep their own in-file `SPDX-License-Identifier:` line,

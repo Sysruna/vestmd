@@ -29,7 +29,7 @@ forbid_tools:
   - "github.delete_file"
   - "shell.exec"
 resource_scope_rules:
-  allowed_repos: ["org/app-*", "wgd85/*"]
+  allowed_repos: ["org/app-*", "Sysruna/**"]
   allowed_branches: ["agent/*"]
   forbidden_branches: ["main", "master", "release/*"]
 param_guards:

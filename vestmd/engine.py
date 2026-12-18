@@ -2,6 +2,7 @@
 """Core VestEngine: issue, check, delegate, revoke (Revocation Closure), HITL JCS/TOCTOU, AIMS §11 audit."""
 from __future__ import annotations
 
+from collections import deque
 import datetime
 import hashlib
 import time
@@ -32,7 +33,7 @@ class VestEngine:
         self.codec = codec or Ed25519JwtCodec()
         self.store = store or InMemoryStateStore()
         self.dns_resolver = dns_resolver
-        self.audit_log: list[dict[str, Any]] = []
+        self.audit_log: deque[dict[str, Any]] = deque(maxlen=10000)
 
     @classmethod
     def from_dir(cls, policies_dir: str | Path, **kwargs: Any) -> "VestEngine":

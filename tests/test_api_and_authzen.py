@@ -71,7 +71,7 @@ class TestHttpApiAndAuthZEN(unittest.TestCase):
         dpop = create_dpop_proof(priv, "POST", check_url, tok)
         st, chk = self._req(
             "POST", "/v1/vest/check",
-            body={"params": {"repo": "wgd85/vestmd", "branch": "agent/demo", "path": "src/main.py"}},
+            body={"params": {"repo": "Sysruna/vestmd", "branch": "agent/demo", "path": "src/main.py"}},
             headers={
                 "Authorization": f"DPoP {tok}",
                 "DPoP": dpop,

@@ -1,9 +1,9 @@
 # Shared Lightweight Contracts (`v0.2.2`)
 
 Zero-dependency contracts shared byte-identically by the six repositories
-[`vestmd`](https://github.com/wgd85/vestmd), [`fromfive`](https://github.com/wgd85/fromfive),
-[`rolemd`](https://github.com/wgd85/rolemd), [`agentapis`](https://github.com/wgd85/agentapis),
-[`syncdok`](https://github.com/wgd85/syncdok) and [`vroker`](https://github.com/wgd85/vroker).
+[`vestmd`](https://github.com/Sysruna/vestmd), [`fromfive`](https://github.com/Sysruna/fromfive),
+[`rolemd`](https://github.com/Sysruna/rolemd), [`agentapis`](https://github.com/Sysruna/agentapis),
+[`syncdok`](https://github.com/Sysruna/syncdok) and [`vroker`](https://github.com/Sysruna/vroker).
 The contract files are not authored here: this repository ships the release copy of a single
 standard, and every consumer compares its copy against `schemas/contracts/contracts.lock.json`.
 

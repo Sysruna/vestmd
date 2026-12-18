@@ -2,7 +2,7 @@
 
 **JIT Least-Privilege Delegation, Confused-Deputy Parameter Guards & Cascade Revocation Engine for AI Agents.**
 
-`vestmd` is the open-core companion to [`rolemd` (`ROLE.md`)](https://github.com/wgd85/rolemd). While `ROLE.md` defines *static* agent roles, risk tiers, and regulatory disclaimers, **`VEST.md`** enforces *session-scoped* Just-In-Time (JIT) authority: issuing sender-constrained tokens, monotonically attenuating sub-agent delegations, blocking parameter-level Confused Deputy bypasses, verifying single-use HITL approvals against TOCTOU drift, and executing O(1) cascade revocation.
+`vestmd` is the open-core companion to [`rolemd` (`ROLE.md`)](https://github.com/Sysruna/rolemd). While `ROLE.md` defines *static* agent roles, risk tiers, and regulatory disclaimers, **`VEST.md`** enforces *session-scoped* Just-In-Time (JIT) authority: issuing sender-constrained tokens, monotonically attenuating sub-agent delegations, blocking parameter-level Confused Deputy bypasses, verifying single-use HITL approvals against TOCTOU drift, and executing O(1) cascade revocation.
 
 > **Status: `v0.2.2` is the contract-version close-out on top of the `v0.2.1` hotfix.** It ships the
 > shared contracts as byte-identical copies of `sysruna-shared-contracts-v0.2.2.zip` (14 URN kinds,

@@ -19,7 +19,7 @@ CI permissions for a publish job are minimal: `permissions: {contents: read, id-
 ```bash
 # 1. main is green and the tree is clean
 git switch main && git pull --ff-only
-gh run list -R wgd85/vestmd -L 1
+gh run list -R Sysruna/vestmd -L 1
 
 # 2. version + contracts
 #    - runtime release: bump pyproject.toml version, then tag
@@ -32,7 +32,7 @@ git push origin main
 git push origin vX.Y.Z
 
 # 4. GitHub release from the tag, with the conformance statement
-gh release create vX.Y.Z -R wgd85/vestmd --title "vestmd vX.Y.Z — <summary>" --notes-file <notes>.md
+gh release create vX.Y.Z -R Sysruna/vestmd --title "vestmd vX.Y.Z — <summary>" --notes-file <notes>.md
 ```
 
 ## 3. What each release note must state

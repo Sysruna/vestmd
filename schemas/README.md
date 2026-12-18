@@ -13,15 +13,15 @@ Two kinds of JSON Schema live under this folder.
 
 | Product schema | What it describes | `$id` (pinned at `v0.2.0`) |
 |---|---|---|
-| [`vest.schema.json`](./vest.schema.json) | `VEST.md` policy frontmatter: risk tier, allowed/forbidden tools, guard rules, HITL quorum, compliance profile | `…/wgd85/vestmd/v0.2.0/schemas/vest.schema.json` |
-| [`audit_event.schema.json`](./audit_event.schema.json) | `vestmd.audit.v1` + IETF AIMS §11 audit event (7 required fields) | `…/wgd85/vestmd/v0.2.0/schemas/audit_event.schema.json` |
-| [`revocation_closure.schema.json`](./revocation_closure.schema.json) | Signed revocation closure receipt (`CLOSED` / `PARTIAL` / `FAILED` / `UNKNOWN` + barriers) | `…/wgd85/vestmd/v0.2.0/schemas/revocation_closure.schema.json` |
+| [`vest.schema.json`](./vest.schema.json) | `VEST.md` policy frontmatter: risk tier, allowed/forbidden tools, guard rules, HITL quorum, compliance profile | `…/Sysruna/vestmd/v0.2.0/schemas/vest.schema.json` |
+| [`audit_event.schema.json`](./audit_event.schema.json) | `vestmd.audit.v1` + IETF AIMS §11 audit event (7 required fields) | `…/Sysruna/vestmd/v0.2.0/schemas/audit_event.schema.json` |
+| [`revocation_closure.schema.json`](./revocation_closure.schema.json) | Signed revocation closure receipt (`CLOSED` / `PARTIAL` / `FAILED` / `UNKNOWN` + barriers) | `…/Sysruna/vestmd/v0.2.0/schemas/revocation_closure.schema.json` |
 
 Index at this tag (full URL):
 
-- `https://raw.githubusercontent.com/wgd85/vestmd/v0.2.0/schemas/vest.schema.json`
-- `https://raw.githubusercontent.com/wgd85/vestmd/v0.2.0/schemas/audit_event.schema.json`
-- `https://raw.githubusercontent.com/wgd85/vestmd/v0.2.0/schemas/revocation_closure.schema.json`
+- `https://raw.githubusercontent.com/Sysruna/vestmd/v0.2.0/schemas/vest.schema.json`
+- `https://raw.githubusercontent.com/Sysruna/vestmd/v0.2.0/schemas/audit_event.schema.json`
+- `https://raw.githubusercontent.com/Sysruna/vestmd/v0.2.0/schemas/revocation_closure.schema.json`
 
 ## Shared contracts at a glance (`v0.2.2`)
 
