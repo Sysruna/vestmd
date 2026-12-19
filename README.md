@@ -133,7 +133,7 @@ python3 -m vestmd.cli serve --port 8081
 - [NOTICE](./NOTICE) — licences and cited standards.
 
 ## License
-- Copyright 2026 vestmd contributors (wgd85).
+- Copyright 2026 vestmd contributors (Sysruna).
 - Engine, HTTP API, Lua scripts, JSON schemas (`schemas/`, including `schemas/contracts/`), adversarial tests: **Apache-2.0** — see [LICENSE](./LICENSE) and [`LICENSES/Apache-2.0.txt`](./LICENSES/Apache-2.0.txt).
 - Seed `VEST.md` policy templates (`policies/`): **Apache-2.0 OR CC-BY-4.0** — see [LICENSE-POLICIES](./LICENSE-POLICIES) and [`LICENSES/CC-BY-4.0.txt`](./LICENSES/CC-BY-4.0.txt).
 

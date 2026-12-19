@@ -24,7 +24,7 @@ git commit -s -m "feat: add new parameter guard"
 which appends a trailer matching the commit author:
 
 ```
-Signed-off-by: wgd85 <wgd85@users.noreply.github.com>
+Signed-off-by: Your Name <you@example.com>
 ```
 
 Rules:

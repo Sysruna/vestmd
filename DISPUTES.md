@@ -37,7 +37,7 @@ dispute needs a lawyer, this document only says who decides the project's own ne
 | Implementation | next release | If accepted, the change lands with a test that fails before and passes after |
 | Security fix | per `SECURITY.md` | Private triage, then coordinated disclosure |
 
-A dispute that misses the response window is escalated by commenting `@wgd85` in the same thread.
+A dispute that misses the response window is escalated by tagging the repository maintainers in the same thread.
 Silence is not a decision: an issue with no decision after 21 days is treated as open, not refused.
 
 ## 4. Standing of a conformance claim
@@ -60,7 +60,7 @@ If two cited clauses conflict, the stricter one holds: the engine fails closed.
 
 ## 5. Who decides
 
-- The repository maintainer (`@wgd85`) decides, and must give reasons a reader can check.
+- The repository maintainer (the Sysruna maintainers) decides, and must give reasons a reader can check.
 - A decision that changes a shared contract needs the same decision recorded in every other
   repository that publishes it (`docs/CONTRACTS.md` §6); one repository cannot move the contract alone.
 - A decision never overrides the licence of a file, the DCO requirement, or the zero-dependency
