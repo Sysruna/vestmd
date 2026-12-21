@@ -26,7 +26,7 @@ Changed
   `@MAJOR.MINOR.PATCH` suffix, which kinds exist, and that `rolemd`'s `urn:rolemd:global:<code>:<slug>`
   seed-policy role identifiers are a separate namespace from the shared grammar.
 - `.reuse/dep5` states the copyright as `2026 Sysruna` throughout (was `2026 vestmd contributors
-  (wgd85)`), and the verbatim `LICENSES/CC-BY-4.0.txt` is attributed to `2013 Creative Commons`, the
+  (Sysruna)`), and the verbatim `LICENSES/CC-BY-4.0.txt` is attributed to `2013 Creative Commons`, the
   year the licence text was published.
 - `docs/CONTRACTS.md`, `docs/P0_CONFORMANCE.md`, `README.md`, `schemas/README.md` state contract version
   `0.2.2`, the real byte counts and digest prefixes, and that the lock's `wire_schemas` now name
@@ -105,7 +105,7 @@ Added
   dual standard error (AuthZEN `200` + `{"decision": false}` vs RFC 9457 + RFC 6750), and the common
   receipt envelope for execution/decision/settlement. Zero runtime dependencies.
 - `contracts/contracts.lock.json` with the identity digest of each contract; identical (except
-  `$id`) to the lock in `wgd85/fromfive`.
+  `$id`) to the lock in `Sysruna/fromfive`.
 - `contracts/examples/` — one valid example per shape plus negative controls, validated in CI.
 - `docs/AUTHZEN_ADAPTER.md` — decision-vs-error rules and the step-up approval contract that forbids
   a PEP from asserting `approved: true` (AuthZEN bounded grants, issue #521).
