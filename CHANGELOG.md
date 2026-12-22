@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.2-hardening] - 2026-12-22
+- Added `GET /ready` (`/readyz`) readiness probe and FastMCP-style MCP tool `annotations`.
+- Refreshed `Sysruna` 18-module ecosystem cross-references (`toolskim`, `memseal`, `sigpass`, `clearsip`).
+
+
 All notable changes are recorded here. Versions follow the release tags; a contract change is called
 out separately because consumers pin a digest, not a branch.
 

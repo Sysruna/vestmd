@@ -103,7 +103,7 @@ def make_handler(engine: VestEngine):
 
         def do_GET(self) -> None:
             path = self.path.split("?", 1)[0]
-            if path in ("/health", "/healthz", "/readyz"):
+            if path in ("/health", "/healthz", "/ready", "/readyz"):
                 self._send(200, {
                     "ok": True,
                     "status": "ready",
