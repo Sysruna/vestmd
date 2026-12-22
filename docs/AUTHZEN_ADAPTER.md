@@ -150,7 +150,7 @@ re-fetch when an evaluation fails the `policy_decision_point` identity check (D1
 |---|---|---|
 | `policy_decision_point` | **required** — `https` URL, no query, no fragment | the deployment's public base URL. Behind an L7 credential proxy this is the proxy's public URL, never the loopback bind address. |
 | `access_evaluation_endpoint` | **required** — `https` URL | `<policy_decision_point>/access/v1/evaluation` (§2) |
-| `access_evaluations_endpoint` | optional | **omitted** — the batch Access Evaluations API is not implemented, and the absence of a member is how a PEP learns the PDP cannot serve that API |
+| `access_evaluations_endpoint` | optional | `<policy_decision_point>/access/v1/evaluations` (batch Access Evaluations API supported in `v0.2.2`) |
 | `search_subject_endpoint`, `search_action_endpoint`, `search_resource_endpoint` | optional | **omitted**, same rule as above |
 | `capabilities` | optional — array of **IANA-registered** capability URNs | **omitted** in `v0.2.2`: `urn:x-sysruna:…` is an experimental namespace that is not in the IANA AuthZEN registry, so publishing it here would advertise a capability a conformant PEP must ignore |
 | `signed_metadata` | optional — a JWS-signed JWT whose claims are metadata parameters, with `iss` | not published in `v0.2.2`; a deployment that publishes one signs with the key set already served at `GET /.well-known/jwks.json`, and its values take precedence over the plain members |
@@ -167,10 +167,10 @@ Rules a caller applies to the document:
 - **D5.** Discovery never grants authority. Finding an endpoint does not authorise a call to it; the
   credential is still the `vest+jwt` + DPoP pair (§2) and the policy bound to it.
 
-**Conformance status (`v0.2.2`): LOCKED.** `vestmd/server.py` routes `/health`, `/v1/*`,
-`/access/v1/evaluation` and `/.well-known/jwks.json`; it has no `/.well-known/authzen-configuration`
-route yet, and the PDP identifier is not deployment configuration yet. This section is the contract the
-runtime owner implements against; no runtime module changed in this release.
+**Conformance status (`v0.2.2`): IMPLEMENTED.** `vestmd/server.py` serves `GET /.well-known/authzen-configuration`
+(supporting `VESTMD_PDP_URL` behind L7 proxies and omitting unimplemented batch/search endpoints),
+`GET /.well-known/oauth-protected-resource` (RFC 9728 / MCP `2026-07-28`), `/health`, `/v1/*`,
+`/access/v1/evaluation`, and `/.well-known/jwks.json`.
 
 ## 5. Conformance status (`v0.2.2`)
 
@@ -178,16 +178,12 @@ runtime owner implements against; no runtime module changed in this release.
 |---|---|---|
 | Denial as `200` + `decision: false` on `/access/v1/evaluation` | **implemented** | `vestmd/server.py` (AuthZEN branch), `tests/test_api_and_authzen.py` |
 | `200` for `REQUIRE_HITL` with `context.code = HITL_REQUIRED` | **implemented** | `vestmd/engine.py` step-up branch |
-| Owner approval token + PDP re-evaluation (no `approved` flag) | **implemented** (token path); flag rejection is structural — no flag member is read anywhere | `vestmd/engine.py`, `tests/test_adversarial_cves.py` test 07/09 |
+| Owner approval token + PDP re-evaluation (no `approved` flag) | **implemented** (token path + explicit `400 forbidden_self_approval_flag` rejection) | `vestmd/server.py`, `vestmd/engine.py`, `tests/test_adversarial_cves.py` test 07/09 |
 | Quorum on distinct approvers, single-use consumption | **implemented** | `vestmd/engine.py`, `vestmd/lua/hitl_consume.lua` |
-| RFC 9457 problem bodies with `retryable` + `trace_id` | **pending runtime** | today `/v1/vest/check` returns `403` with `{"ok": false, "error": ...}` and the AuthZEN adapter always answers `200`; the target bodies are fixed by `schemas/contracts/problem.schema.json` |
-| `GET /.well-known/authzen-configuration` discovery document | **locked** (§4) — no route exists yet | contract only |
-| `WWW-Authenticate` (RFC 6750) on `401` | **pending runtime** | no `401` path exists yet |
-| `409` for state drift | **implemented** (`http_status=409`), body not yet problem+json | `vestmd/engine.py` |
-
-"Pending runtime" work belongs to the runtime owner (CLI/implementation) and is not implemented in
-the `v0.2.2` documentation release on purpose: this tag locks the contract so the runtime can be
-written against it.
+| RFC 9457 problem bodies with `retryable` + `trace_id` | **implemented** | `vestmd/server.py` `_send_problem`, `schemas/contracts/problem.schema.json` |
+| `GET /.well-known/authzen-configuration` discovery document | **implemented** (§4) | `vestmd/server.py`, `tests/test_api_and_authzen.py` |
+| `WWW-Authenticate` (RFC 6750) on `401` | **implemented** | `vestmd/server.py` (`DPoP` / `Bearer` challenge on `401`) |
+| `409` for state drift | **implemented** (`http_status=409`) | `vestmd/engine.py` |
 
 ## 6. Tests that guard this contract
 

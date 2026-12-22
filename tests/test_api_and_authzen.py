@@ -30,7 +30,7 @@ class TestHttpApiAndAuthZEN(unittest.TestCase):
         cls.srv.shutdown()
         cls.srv.server_close()
 
-    def _req(self, method: str, path: str, body: dict | None = None, headers: dict | None = None):
+    def _req_full(self, method: str, path: str, body: dict | None = None, headers: dict | None = None):
         hdrs = dict(headers or {})
         data = None
         if body is not None:
@@ -39,14 +39,29 @@ class TestHttpApiAndAuthZEN(unittest.TestCase):
         req = urllib.request.Request(self.base + path, data=data, headers=hdrs, method=method)
         try:
             with urllib.request.urlopen(req, timeout=5) as resp:
-                return resp.status, json.loads(resp.read().decode("utf-8"))
+                return resp.status, dict(resp.headers.items()), json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
-            return e.code, json.loads(e.read().decode("utf-8"))
+            return e.code, dict(e.headers.items()), json.loads(e.read().decode("utf-8"))
+
+    def _req(self, method: str, path: str, body: dict | None = None, headers: dict | None = None):
+        st, _, payload = self._req_full(method, path, body, headers)
+        return st, payload
 
     def test_full_http_lifecycle_mcp_headers_and_authzen_1_0(self):
         st, h = self._req("GET", "/health")
         self.assertEqual(st, 200)
         self.assertEqual(h["policies_loaded"], 7)
+
+        # AuthZEN 1.0 §9 discovery (single + batch evaluations endpoints)
+        st, az_disc = self._req("GET", "/.well-known/authzen-configuration")
+        self.assertEqual(st, 200)
+        self.assertEqual(az_disc["access_evaluation_endpoint"], f"{self.base}/access/v1/evaluation")
+        self.assertEqual(az_disc["access_evaluations_endpoint"], f"{self.base}/access/v1/evaluations")
+
+        # RFC 9728 OAuth Protected Resource metadata (MCP 2026-07-28)
+        st, prm = self._req("GET", "/.well-known/oauth-protected-resource")
+        self.assertEqual(st, 200)
+        self.assertIn("EdDSA", prm["dpop_signing_alg_values_supported"])
 
         st, pols = self._req("GET", "/v1/policies")
         self.assertEqual(st, 200)
@@ -97,6 +112,30 @@ class TestHttpApiAndAuthZEN(unittest.TestCase):
         )
         self.assertEqual(st, 200)
         self.assertTrue(az["decision"])
+        self.assertIn("trace_id", az["context"])
+
+        # 3b. Missing credential on /access/v1/evaluation -> 401 problem+json + WWW-Authenticate
+        st401, hdr401, prob401 = self._req_full(
+            "POST", "/access/v1/evaluation",
+            body={"subject": {"type": "agent", "id": "x"}, "resource": {"type": "mcp_tool", "id": "y"}},
+        )
+        self.assertEqual(st401, 401)
+        self.assertFalse(prob401["retryable"])
+        self.assertTrue(any(k.lower() == "www-authenticate" for k in hdr401))
+
+        # 3c. Smuggled PEP self-approval boolean flag -> 400 forbidden_self_approval_flag
+        st400, prob400 = self._req(
+            "POST", "/access/v1/evaluation",
+            body={
+                "subject": {"type": "agent", "id": "agent-dev-1"},
+                "resource": {"type": "mcp_tool", "id": "github.get_file_contents"},
+                "context": {"approved": True},
+            },
+            headers={"Authorization": f"DPoP {tok}"},
+        )
+        self.assertEqual(st400, 400)
+        self.assertEqual(prob400["code"], "forbidden_self_approval_flag")
+        self.assertFalse(prob400["retryable"])
 
         # 4. Revoke with partial upstream barrier -> PARTIAL closure status
         st, rev = self._req("POST", "/v1/vest/revoke", {

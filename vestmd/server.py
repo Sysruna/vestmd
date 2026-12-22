@@ -9,32 +9,64 @@ import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
+from vestmd import __version__
 from vestmd.engine import VestEngine
+
+FORBIDDEN_APPROVAL_FLAGS = frozenset({"approved", "is_approved", "skip_hitl", "bypass_hitl"})
 
 
 def make_handler(engine: VestEngine):
     class VestHandler(BaseHTTPRequestHandler):
+        def _pdp_base_url(self) -> str:
+            configured = os.environ.get("VESTMD_PDP_URL", "").strip().rstrip("/")
+            if configured:
+                return configured
+            host = (self.headers.get("Host") or "localhost").strip()
+            proto = (self.headers.get("X-Forwarded-Proto") or "http").split(",", 1)[0].strip()
+            return f"{proto}://{host}"
+
         def _send(self, status: int, body: dict[str, Any]) -> None:
             raw = json.dumps(body, ensure_ascii=False).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(raw)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
             self.end_headers()
             self.wfile.write(raw)
 
-        def _send_problem(self, status: int, code: str, detail: str, retryable: bool = False) -> None:
+        def _send_problem(
+            self,
+            status: int,
+            code: str,
+            detail: str,
+            retryable: bool = False,
+            *,
+            www_authenticate: str | None = None,
+            trace_id: str | None = None,
+        ) -> None:
+            eff_trace = trace_id or f"tr_{uuid.uuid4().hex[:16]}"
             raw = json.dumps({
                 "type": f"urn:x-sysruna:problem:{code}",
                 "title": code.replace("_", " ").title(),
                 "status": status,
                 "detail": detail,
                 "code": code,
-                "retryable": retryable,
-                "trace_id": str(uuid.uuid4()),
+                "retryable": bool(retryable),
+                "trace_id": eff_trace,
+                "ok": False,
+                "error": code,
+                "message": detail,
             }, ensure_ascii=False).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "application/problem+json; charset=utf-8")
             self.send_header("Content-Length", str(len(raw)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            if status == 401:
+                self.send_header("WWW-Authenticate", www_authenticate or 'Bearer realm="vestmd", error="invalid_token"')
+            elif www_authenticate:
+                self.send_header("WWW-Authenticate", www_authenticate)
             self.end_headers()
             self.wfile.write(raw)
 
@@ -45,7 +77,13 @@ def make_handler(engine: VestEngine):
             auth = self.headers.get("Authorization", "")
             tok = auth[7:].strip() if auth.lower().startswith("bearer ") else self.headers.get("X-Vest-Admin-Token", "").strip()
             if not tok or not hmac.compare_digest(tok, expected):
-                self._send_problem(401, "unauthorized_admin", "Valid admin credential required.")
+                self._send_problem(
+                    401,
+                    "unauthorized_admin",
+                    "Valid admin credential required.",
+                    retryable=False,
+                    www_authenticate='Bearer realm="vestmd-admin", error="invalid_token"',
+                )
                 return False
             return True
 
@@ -55,48 +93,82 @@ def make_handler(engine: VestEngine):
                 raise ValueError("payload_too_large")
             if length <= 0:
                 return {}
-            return json.loads(self.rfile.read(length).decode("utf-8"))
+            obj = json.loads(self.rfile.read(length).decode("utf-8"))
+            if not isinstance(obj, dict):
+                raise ValueError("invalid_json")
+            return obj
 
         def log_message(self, format: str, *args: Any) -> None:
             return  # quiet during tests
 
         def do_GET(self) -> None:
-            if self.path in ("/health", "/healthz", "/readyz"):
-                self._send(200, {"ok": True, "status": "ready", "service": "vestmd", "policies_loaded": len(engine.policies)})
-            elif self.path == "/.well-known/sysruna-service.json":
-                self._send(200, {"service_urn": "urn:x-sysruna:service:vestmd@0.2.2", "version": "0.2.2", "contracts_version": "0.3.0"})
-            elif self.path == "/.well-known/authzen-configuration":
-                host = self.headers.get("Host", "localhost")
-                proto = self.headers.get("X-Forwarded-Proto", "http")
-                base_u = f"{proto}://{host}"
+            path = self.path.split("?", 1)[0]
+            if path in ("/health", "/healthz", "/readyz"):
+                self._send(200, {
+                    "ok": True,
+                    "status": "ready",
+                    "service": "vestmd",
+                    "version": __version__,
+                    "contracts_version": "0.2.2",
+                    "policies_loaded": len(engine.policies),
+                })
+            elif path == "/.well-known/sysruna-service.json":
+                self._send(200, {
+                    "name": "vestmd",
+                    "service_urn": f"urn:x-sysruna:adapter:sysruna/vestmd@{__version__}",
+                    "version": __version__,
+                    "contracts_version": "0.2.2",
+                    "mcp_protocol_version": "2026-07-28",
+                    "status": "public",
+                    "layer": "policy",
+                    "repository": "https://github.com/Sysruna/vestmd",
+                    "license": "Apache-2.0",
+                    "summary": "JIT least-privilege delegation, parameter guards, OpenID AuthZEN 1.0 PDP, and cascade revocation engine.",
+                    "interfaces": ["http"],
+                    "healthPath": "/health",
+                    "authModes": ["dpop", "bearer"],
+                })
+            elif path == "/.well-known/authzen-configuration":
+                base_u = self._pdp_base_url()
                 self._send(200, {
                     "policy_decision_point": base_u,
                     "access_evaluation_endpoint": f"{base_u}/access/v1/evaluation",
                     "access_evaluations_endpoint": f"{base_u}/access/v1/evaluations",
                 })
-            elif self.path == "/v1/policies":
+            elif path == "/.well-known/oauth-protected-resource":
+                base_u = self._pdp_base_url()
+                self._send(200, {
+                    "resource": base_u,
+                    "bearer_methods_supported": ["header"],
+                    "dpop_signing_alg_values_supported": ["EdDSA"],
+                    "mcp_protocol_version": "2026-07-28",
+                    "resource_documentation": "https://github.com/Sysruna/vestmd",
+                })
+            elif path == "/v1/policies":
                 self._send(200, {"ok": True, "policies": engine.list_policies()})
-            elif self.path == "/.well-known/jwks.json":
+            elif path == "/.well-known/jwks.json":
                 self._send(200, engine.codec.jwks())
             else:
-                self._send(404, {"ok": False, "error": "not_found"})
+                self._send_problem(404, "not_found", "Endpoint not found.", retryable=False)
 
         def do_POST(self) -> None:
+            path = self.path.split("?", 1)[0]
             try:
                 body = self._read_json()
             except ValueError as exc:
                 if str(exc) == "payload_too_large":
-                    self._send_problem(413, "payload_too_large", "Request body exceeds 256 KB limit.")
+                    self._send_problem(413, "payload_too_large", "Request body exceeds 256 KB limit.", retryable=False)
                 else:
-                    self._send_problem(400, "invalid_json", "Malformed JSON request body.")
+                    self._send_problem(400, "invalid_json", "Malformed JSON request body.", retryable=False)
                 return
             except Exception:
-                self._send_problem(400, "invalid_json", "Malformed JSON request body.")
+                self._send_problem(400, "invalid_json", "Malformed JSON request body.", retryable=False)
                 return
 
             try:
-                if self.path == "/v1/vest/issue":
-                    if not self._require_admin_if_configured(): return
+                if path == "/v1/vest/issue":
+                    if not self._require_admin_if_configured():
+                        return
                     res = engine.issue(
                         policy_id=body["policy_id"],
                         role_id=body["role_id"],
@@ -111,7 +183,7 @@ def make_handler(engine: VestEngine):
                     self._send(200, {"ok": True, **res})
                     return
 
-                if self.path == "/v1/vest/delegate":
+                if path == "/v1/vest/delegate":
                     res = engine.delegate(
                         parent_token=body["parent_token"],
                         child_agent_id=body["child_agent_id"],
@@ -123,8 +195,9 @@ def make_handler(engine: VestEngine):
                     self._send(200, {"ok": True, **res})
                     return
 
-                if self.path == "/v1/vest/revoke":
-                    if not self._require_admin_if_configured(): return
+                if path == "/v1/vest/revoke":
+                    if not self._require_admin_if_configured():
+                        return
                     res = engine.revoke(
                         root_epoch=body["root_epoch"],
                         jti=body.get("jti"),
@@ -135,7 +208,7 @@ def make_handler(engine: VestEngine):
                     self._send(200, {"ok": True, **res})
                     return
 
-                if self.path == "/v1/vest/check":
+                if path == "/v1/vest/check":
                     auth = self.headers.get("Authorization", "")
                     parts = auth.split(" ", 1)
                     scheme = parts[0] if len(parts) == 2 else ""
@@ -144,9 +217,17 @@ def make_handler(engine: VestEngine):
                     # Support MCP 2026-07-28 headers (Mcp-Method / Mcp-Name) for pre-body routing
                     mcp_name = self.headers.get("Mcp-Name")
                     tool_name = body.get("tool_name") or mcp_name or ""
+                    if mcp_name and body.get("tool_name") and mcp_name != body.get("tool_name"):
+                        self._send(403, {
+                            "ok": False,
+                            "decision": "DENY",
+                            "code": "TOOL_FORBIDDEN",
+                            "reason": "Mcp-Name header disagrees with body tool_name",
+                        })
+                        return
                     action = body.get("action") or self.headers.get("Mcp-Method") or "invoke"
-                    proto = self.headers.get("X-Forwarded-Proto", "http")
-                    htu = body.get("htu") or f"{proto}://{self.headers.get('Host', 'localhost')}{self.path}"
+                    proto = (self.headers.get("X-Forwarded-Proto") or "http").split(",", 1)[0].strip()
+                    htu = body.get("htu") or f"{proto}://{self.headers.get('Host', 'localhost')}{path}"
 
                     res = engine.check(
                         vest_token=token,
@@ -167,17 +248,55 @@ def make_handler(engine: VestEngine):
                     self._send(code, {"ok": res["decision"] == "ALLOW", **res})
                     return
 
-                if self.path == "/access/v1/evaluation":
-                    # OpenID AuthZEN 1.0 compatible adapter
+                if path == "/access/v1/evaluation":
+                    # OpenID AuthZEN 1.0 Final adapter (AUTHZEN_ADAPTER.md)
                     ctx = body.get("context") or {}
+                    if not isinstance(ctx, dict):
+                        self._send_problem(400, "invalid_context", "AuthZEN context must be a JSON object.", retryable=False)
+                        return
+                    # Reject PEP self-approval boolean flags outright (§3.1)
+                    smuggled = (set(body.keys()) | set(ctx.keys())) & FORBIDDEN_APPROVAL_FLAGS
+                    if smuggled:
+                        self._send_problem(
+                            400,
+                            "forbidden_self_approval_flag",
+                            f"Boolean approval flags ({', '.join(sorted(smuggled))}) are forbidden; attach a signed vest-hitl+jwt token.",
+                            retryable=False,
+                        )
+                        return
+
                     auth = self.headers.get("Authorization", "")
                     parts = auth.split(" ", 1)
                     scheme = parts[0] if len(parts) == 2 else ctx.get("auth_scheme", "")
-                    token = parts[1] if len(parts) == 2 else ctx.get("vest_token", "")
+                    token = (parts[1] if len(parts) == 2 else ctx.get("vest_token", "")).strip()
+                    if not token:
+                        self._send_problem(
+                            401,
+                            "missing_vest_token",
+                            "A sender-constrained vest+jwt token is required for AuthZEN evaluation.",
+                            retryable=False,
+                            www_authenticate='DPoP algs="EdDSA", realm="vestmd"',
+                        )
+                        return
+
                     dpop = self.headers.get("DPoP") or ctx.get("dpop_proof")
-                    tool_name = (body.get("resource") or {}).get("id") or ""
+                    mcp_name = self.headers.get("Mcp-Name")
+                    tool_name = (body.get("resource") or {}).get("id") or mcp_name or ""
+                    if mcp_name and (body.get("resource") or {}).get("id") and mcp_name != (body.get("resource") or {}).get("id"):
+                        self._send(200, {
+                            "decision": False,
+                            "context": {
+                                "vest_decision": "DENY",
+                                "code": "TOOL_FORBIDDEN",
+                                "reason": "Mcp-Name header disagrees with AuthZEN resource.id",
+                                "step_up_required": False,
+                                "trace_id": f"tr_{uuid.uuid4().hex[:16]}",
+                            },
+                        })
+                        return
                     action = (body.get("action") or {}).get("name") or "invoke"
-                    htu = ctx.get("htu") or f"http://{self.headers.get('Host', 'localhost')}{self.path}"
+                    proto = (self.headers.get("X-Forwarded-Proto") or "http").split(",", 1)[0].strip()
+                    htu = ctx.get("htu") or f"{proto}://{self.headers.get('Host', 'localhost')}{path}"
                     res = engine.check(
                         vest_token=token,
                         auth_scheme=scheme,
@@ -188,25 +307,96 @@ def make_handler(engine: VestEngine):
                         action=action,
                         canonical_resource_uri=(body.get("resource") or {}).get("type", "urn:resource:default"),
                         params=ctx.get("params") or {},
-                        hitl_receipt=ctx.get("hitl_receipt"),
+                        hitl_receipt=ctx.get("hitl_receipt") or ctx.get("hitl_approval_token"),
                         hitl_receipts=ctx.get("hitl_receipts"),
                         live_context_state_hash=ctx.get("live_context_state_hash"),
                     )
+                    # Transport/token malformed errors return 401 problem+json + WWW-Authenticate (§1 row 4)
+                    if res.get("code") in ("INVALID_TOKEN", "TOKEN_EXPIRED", "DPOP_MISSING", "DPOP_INVALID"):
+                        self._send_problem(
+                            401,
+                            str(res["code"]).lower(),
+                            str(res.get("reason", "Invalid or expired vest+jwt / DPoP proof.")),
+                            retryable=False,
+                            www_authenticate='DPoP algs="EdDSA", realm="vestmd", error="invalid_token"',
+                        )
+                        return
+
+                    trace_id = str(res.get("correlation_id") or f"tr_{uuid.uuid4().hex[:16]}")
+                    decision_ctx: dict[str, Any] = {
+                        "vest_decision": res["decision"],
+                        "code": res["code"],
+                        "reason": res.get("reason", "OK"),
+                        "step_up_required": res["decision"] == "REQUIRE_HITL",
+                        "trace_id": trace_id,
+                    }
+                    pol_id = res.get("policy_id")
+                    if pol_id and pol_id in engine.policies:
+                        p = engine.policies[pol_id]
+                        decision_ctx["policy_urn"] = f"urn:x-sysruna:policy:vestmd/{pol_id}@0.2.2"
+                        if len(p.policy_digest) == 64:
+                            decision_ctx["policy_digest"] = f"sha256:{p.policy_digest}"
                     self._send(200, {
                         "decision": res["decision"] == "ALLOW",
-                        "context": {
-                            "vest_decision": res["decision"],
-                            "code": res["code"],
-                            "reason": res.get("reason", "OK"),
-                        },
+                        "context": decision_ctx,
                     })
                     return
 
-                self._send(404, {"ok": False, "error": "not_found"})
+                if path == "/access/v1/evaluations":
+                    # OpenID AuthZEN 1.0 batch Access Evaluations API
+                    reqs = body.get("evaluations")
+                    if not isinstance(reqs, list):
+                        self._send_problem(400, "invalid_evaluations", "Field 'evaluations' must be a JSON array.", retryable=False)
+                        return
+                    auth = self.headers.get("Authorization", "")
+                    parts = auth.split(" ", 1)
+                    hdr_scheme = parts[0] if len(parts) == 2 else ""
+                    hdr_token = (parts[1] if len(parts) == 2 else "").strip()
+                    hdr_dpop = self.headers.get("DPoP")
+                    proto = (self.headers.get("X-Forwarded-Proto") or "http").split(",", 1)[0].strip()
+                    default_htu = f"{proto}://{self.headers.get('Host', 'localhost')}{path}"
+                    results: list[dict[str, Any]] = []
+                    for item in reqs:
+                        if not isinstance(item, dict):
+                            results.append({"decision": False, "context": {"vest_decision": "DENY", "code": "INVALID_ITEM", "reason": "Evaluation entry must be an object", "step_up_required": False}})
+                            continue
+                        ctx = item.get("context") or {}
+                        token = (hdr_token or str(ctx.get("vest_token") or "")).strip()
+                        if not token:
+                            results.append({"decision": False, "context": {"vest_decision": "DENY", "code": "MISSING_TOKEN", "reason": "Missing vest+jwt token", "step_up_required": False}})
+                            continue
+                        res = engine.check(
+                            vest_token=token,
+                            auth_scheme=hdr_scheme or ctx.get("auth_scheme", ""),
+                            dpop_proof=hdr_dpop or ctx.get("dpop_proof"),
+                            htm=ctx.get("htm", "POST"),
+                            htu=ctx.get("htu") or default_htu,
+                            tool_name=(item.get("resource") or {}).get("id") or "",
+                            action=(item.get("action") or {}).get("name") or "invoke",
+                            canonical_resource_uri=(item.get("resource") or {}).get("type", "urn:resource:default"),
+                            params=ctx.get("params") or {},
+                            hitl_receipt=ctx.get("hitl_receipt") or ctx.get("hitl_approval_token"),
+                            hitl_receipts=ctx.get("hitl_receipts"),
+                            live_context_state_hash=ctx.get("live_context_state_hash"),
+                        )
+                        results.append({
+                            "decision": res["decision"] == "ALLOW",
+                            "context": {
+                                "vest_decision": res["decision"],
+                                "code": res["code"],
+                                "reason": res.get("reason", "OK"),
+                                "step_up_required": res["decision"] == "REQUIRE_HITL",
+                                "trace_id": str(res.get("correlation_id") or f"tr_{uuid.uuid4().hex[:16]}"),
+                            },
+                        })
+                    self._send(200, {"evaluations": results})
+                    return
+
+                self._send_problem(404, "not_found", "Endpoint not found.", retryable=False)
             except PermissionError as exc:
-                self._send(403, {"ok": False, "error": "forbidden", "message": str(exc)})
+                self._send_problem(403, "forbidden", str(exc), retryable=False)
             except (KeyError, ValueError) as exc:
-                self._send(400, {"ok": False, "error": "bad_request", "message": str(exc)})
+                self._send_problem(400, "bad_request", str(exc), retryable=False)
 
     return VestHandler
 
