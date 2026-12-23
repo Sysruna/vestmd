@@ -50,7 +50,7 @@ class TestHttpApiAndAuthZEN(unittest.TestCase):
     def test_full_http_lifecycle_mcp_headers_and_authzen_1_0(self):
         st, h = self._req("GET", "/health")
         self.assertEqual(st, 200)
-        self.assertEqual(h["policies_loaded"], 7)
+        self.assertEqual(h["policies_loaded"], 8)
 
         # AuthZEN 1.0 §9 discovery (single + batch evaluations endpoints)
         st, az_disc = self._req("GET", "/.well-known/authzen-configuration")
@@ -65,7 +65,7 @@ class TestHttpApiAndAuthZEN(unittest.TestCase):
 
         st, pols = self._req("GET", "/v1/policies")
         self.assertEqual(st, 200)
-        self.assertEqual(len(pols["policies"]), 7)
+        self.assertEqual(len(pols["policies"]), 8)
 
         priv = Ed25519PrivateKey.generate()
         jkt = jwk_thumbprint_rfc7638(ed25519_public_jwk(priv.public_key()))

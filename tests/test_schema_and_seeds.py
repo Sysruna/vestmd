@@ -11,7 +11,7 @@ class TestSchemaAndSeeds(unittest.TestCase):
     def test_seven_seed_policies_load_and_have_spdx_headers(self):
         policies_dir = ROOT / "policies"
         policies = load_policies_dir(policies_dir)
-        self.assertEqual(len(policies), 7)
+        self.assertEqual(len(policies), 8)
 
         for path in sorted(policies_dir.glob("*.vest.md")):
             text = path.read_text(encoding="utf-8")

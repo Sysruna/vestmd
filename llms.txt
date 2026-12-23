@@ -25,3 +25,6 @@
 - [TRUST_CHAIN.md](https://github.com/Sysruna/vestmd/blob/main/docs/TRUST_CHAIN.md)
 - [P0_CONFORMANCE.md](https://github.com/Sysruna/vestmd/blob/main/docs/P0_CONFORMANCE.md)
 - [CONTRACTS.md](https://github.com/Sysruna/vestmd/blob/main/docs/CONTRACTS.md)
+
+## RFC-001 (v2) — v0.3.0
+- RFC-001 (v2) cross-room share guard (`vestmd/share_guard.py`, `POST /v1/vest/evaluate-share`, `POST /v1/vest/verify-share-approval`, RFC 8785 JCS binding, atomic single-use receipts) and `vest-messenger-friend-minimal.vest.md` preset.

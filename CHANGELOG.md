@@ -1,5 +1,11 @@
 # Changelog
 
+
+## [0.3.0] - 2026-12-24
+
+- RFC-001 (v2) cross-room share guard (`vestmd/share_guard.py`, `POST /v1/vest/evaluate-share`, `POST /v1/vest/verify-share-approval`, RFC 8785 JCS binding, atomic single-use receipts) and `vest-messenger-friend-minimal.vest.md` preset.
+- Synced `schemas/contracts/contracts.lock.json` with RFC-001 (v2) `v0.3.0` wire schemas (base `0.2.2` contracts unchanged).
+
 ## [0.2.2-hardening] - 2026-12-22
 - Added `GET /ready` (`/readyz`) readiness probe and FastMCP-style MCP tool `annotations`.
 - Refreshed `Sysruna` 18-module ecosystem cross-references (`toolskim`, `memseal`, `sigpass`, `clearsip`).

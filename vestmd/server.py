@@ -11,11 +11,14 @@ from typing import Any
 
 from vestmd import __version__
 from vestmd.engine import VestEngine
+from vestmd.share_guard import ShareApprovalVerifier, compute_share_payload_digest, evaluate_cross_room_share
 
 FORBIDDEN_APPROVAL_FLAGS = frozenset({"approved", "is_approved", "skip_hitl", "bypass_hitl"})
 
 
 def make_handler(engine: VestEngine):
+    share_verifier = ShareApprovalVerifier()
+
     class VestHandler(BaseHTTPRequestHandler):
         def _pdp_base_url(self) -> str:
             configured = os.environ.get("VESTMD_PDP_URL", "").strip().rstrip("/")
@@ -390,6 +393,41 @@ def make_handler(engine: VestEngine):
                             },
                         })
                     self._send(200, {"evaluations": results})
+                    return
+
+                if path == "/v1/vest/evaluate-share":
+                    res = evaluate_cross_room_share(
+                        source_room_id=str(body.get("source_room_id") or body.get("sourceRoomId") or ""),
+                        target_room_id=str(body.get("target_room_id") or body.get("targetRoomId") or ""),
+                        owner_present=bool(body.get("owner_present", body.get("ownerPresent", False))),
+                        is_private_only=bool(body.get("is_private_only", body.get("isPrivateOnly", False))),
+                        trigger_kind=str(body.get("trigger_kind") or body.get("triggerKind") or "agent_proactive"),
+                        cross_room_policy=str(body.get("cross_room_policy") or body.get("crossRoomPolicy") or "owner_explicit_pull_allow"),
+                        trace_id=body.get("trace_id") or body.get("traceId"),
+                    )
+                    res["payload_digest"] = compute_share_payload_digest(
+                        str(body.get("proposed_payload") or body.get("proposedPayload") or ""),
+                        body.get("proposed_artifacts") or body.get("proposedArtifacts") or [],
+                    )
+                    self._send(200, res)
+                    return
+
+                if path == "/v1/vest/verify-share-approval":
+                    st_code, res = share_verifier.verify_and_consume(
+                        request_id=str(body.get("request_id") or body.get("requestId") or ""),
+                        decision=str(body.get("decision") or ""),
+                        payload_text=str(body.get("approved_payload") if body.get("approved_payload") is not None else body.get("payload_text") or ""),
+                        artifacts=body.get("artifacts") if body.get("artifacts") is not None else body.get("approved_artifacts") or [],
+                        expected_digest=str(body.get("expected_digest") or body.get("payload_digest") or ""),
+                        approved_artifact_ids=body.get("approved_artifact_ids"),
+                        actor_urn=str(body.get("actor_urn") or "urn:x-sysruna:owner:sysruna/share-approver@0.3.0"),
+                        expires_at=body.get("expires_at"),
+                        trace_id=body.get("trace_id"),
+                    )
+                    if st_code == 200:
+                        self._send(200, res)
+                    else:
+                        self._send_problem(st_code, str(res.get("code") or "share_verification_failed").lower(), str(res.get("code") or "Share approval verification failed."), retryable=False, trace_id=res.get("trace_id"))
                     return
 
                 self._send_problem(404, "not_found", "Endpoint not found.", retryable=False)
