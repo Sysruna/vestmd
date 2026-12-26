@@ -11,6 +11,7 @@ from typing import Any
 
 from vestmd import __version__
 from vestmd.engine import VestEngine
+from vestmd.risk_tier import classify_action_risk
 from vestmd.share_guard import ShareApprovalVerifier, compute_share_payload_digest, evaluate_cross_room_share
 
 FORBIDDEN_APPROVAL_FLAGS = frozenset({"approved", "is_approved", "skip_hitl", "bypass_hitl"})
@@ -393,6 +394,15 @@ def make_handler(engine: VestEngine):
                             },
                         })
                     self._send(200, {"evaluations": results})
+                    return
+
+                if path == "/v1/vest/classify-risk":
+                    tool_name = str(body.get("tool") or body.get("tool_name") or body.get("action") or "")
+                    params = body.get("params") if isinstance(body.get("params"), dict) else body.get("args") if isinstance(body.get("args"), dict) else {}
+                    if not tool_name:
+                        self._send_problem(400, "missing_tool", "Field 'tool' is required.", retryable=False)
+                        return
+                    self._send(200, {"ok": True, "tool": tool_name, **classify_action_risk(tool_name, params)})
                     return
 
                 if path == "/v1/vest/evaluate-share":
