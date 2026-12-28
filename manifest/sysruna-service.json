@@ -1,0 +1,22 @@
+{
+  "name": "vestmd",
+  "service_urn": "urn:x-sysruna:adapter:sysruna/vestmd@0.3.0",
+  "version": "0.3.0",
+  "contracts_version": "0.2.2",
+  "status": "public",
+  "layer": "governance",
+  "repository": "https://github.com/Sysruna/vestmd",
+  "homepage": "https://www.sysruna.com/oss/vestmd",
+  "license": "Apache-2.0",
+  "summary": "VEST.md JIT least-privilege authorization engine, OpenID AuthZEN 1.0 discovery/batch PDP, RFC 9449 DPoP, and cascade revocation.",
+  "interfaces": [
+    "http",
+    "authzen"
+  ],
+  "healthPath": "/health",
+  "authModes": [
+    "dpop",
+    "bearer",
+    "ufq-id"
+  ]
+}
