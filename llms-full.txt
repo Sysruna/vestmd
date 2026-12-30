@@ -1,0 +1,626 @@
+# Sysruna/vestmd — Full LLM Context Bundle
+
+
+# === FILE: llms.txt ===
+
+# vestmd (VEST.md)
+
+> Open-source JIT least-privilege delegation, OpenID AuthZEN 1.0 PDP adapter, confused-deputy parameter guards, and O(1) cascade revocation engine for AI agents.
+
+`vestmd` pairs with `rolemd` to enforce session-scoped capability leases via DPoP-bound Ed25519 tokens (`vest+jwt`), deep argument inspection guards (`sql_ast_readonly`, `canonical_path_and_git`, `ssrf_dns_pin`, `argv_typed`), RFC 8785 JCS single-use HITL approval receipts, and atomic Redis Lua revocation closures.
+
+## Standards & Architecture
+
+- OpenID AuthZEN 1.0: `POST /access/v1/evaluation` (`HTTP 200` + `{"decision": false}` on denial) and `GET /.well-known/authzen-configuration`
+- IETF WIMSE / AIMS (`draft-ietf-wimse-aims-01`) mission-to-authority scoping and 7 §11 audit fields
+- RFC 9449 DPoP sender-constrained Ed25519 tokens (`typ: "vest+jwt"`)
+- MCP Authorization (`Mcp-Method`, `Mcp-Name` pre-body routing hints)
+- RFC 8785 JCS HITL binding & TOCTOU `context_state_hash` verification
+- Contracts `v0.2.2` + Apache-2.0 engine / Apache-2.0 OR CC-BY-4.0 seed templates
+
+## Quickstart Commands
+
+- Validate policies & cross-check `rolemd` URNs: `python3 -m vestmd.cli validate`
+- Run adversarial & AuthZEN test suite: `python3 -m unittest discover -s tests -v`
+- Run keyless policy HTTP server: `python3 -m vestmd.cli serve --port 8081`
+
+## Canonical Docs
+
+- [AUTHZEN_ADAPTER.md](https://github.com/Sysruna/vestmd/blob/main/docs/AUTHZEN_ADAPTER.md)
+- [TRUST_CHAIN.md](https://github.com/Sysruna/vestmd/blob/main/docs/TRUST_CHAIN.md)
+- [P0_CONFORMANCE.md](https://github.com/Sysruna/vestmd/blob/main/docs/P0_CONFORMANCE.md)
+- [CONTRACTS.md](https://github.com/Sysruna/vestmd/blob/main/docs/CONTRACTS.md)
+
+## RFC-001 (v2) — v0.3.0
+- RFC-001 (v2) cross-room share guard (`vestmd/share_guard.py`, `POST /v1/vest/evaluate-share`, `POST /v1/vest/verify-share-approval`, RFC 8785 JCS binding, atomic single-use receipts) and `vest-messenger-friend-minimal.vest.md` preset.
+
+
+# === FILE: AGENTS.md ===
+
+# AGENTS.md — Sysruna/vestmd
+
+Machine-readable guide for AI coding & integration agents working with `Sysruna/vestmd` (`v0.3.0`, Apache-2.0, interfaces: `http, authzen`).
+
+## Discovery & Surface
+- `manifest/sysruna-service.json` — Machine-readable service manifest (`contracts_version: 0.2.2`, layer: `governance`)
+- `llms.txt` — LLM/agent discovery index
+- `GET /health` — Liveness probe
+- Ecosystem Onboarding: `GET /v1/onboarding/capabilities` (`Sysruna/ereon`) · `GET /api/onboarding/capabilities` (`Sysruna/syncdok`)
+
+## Hard Rules
+- **Immutable Contracts**: Never modify `schemas/contracts/*` or `contracts.lock.json` (`0.2.2`).
+- **ToS Compliance**: Tier 0 (`browser-cookie`, `session-scrape`, `oauth-proxy`) is strictly prohibited across all Sysruna modules.
+- **Zero-Secret Hygiene**: Never commit tokens, private IPs, or local credentials.
+- **Fail-Closed & DCO**: Default to safe denial on unknown inputs; commit with `git commit -s` (`Signed-off-by:`).
+
+## Local Verification
+```bash
+python3 tools/verify_contracts.py
+python3 -m unittest discover -s tests -v
+```
+
+
+# === FILE: README.md ===
+
+<p align="center">
+  <img src="./assets/banner.svg" alt="vestmd — JIT Least-Privilege Delegation & Confused-Deputy Parameter Guards" width="100%" />
+</p>
+
+<p align="center">
+  <a href="https://github.com/Sysruna/vestmd/actions/workflows/ci.yml"><img src="https://github.com/Sysruna/vestmd/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/Sysruna/vestmd/actions/workflows/contracts.yml"><img src="https://github.com/Sysruna/vestmd/actions/workflows/contracts.yml/badge.svg" alt="Contracts" /></a>
+  <a href="https://github.com/Sysruna/vestmd/releases/tag/v0.2.2"><img src="https://img.shields.io/badge/Contracts-v0.2.2-8b5cf6?style=flat-square" alt="Contracts v0.2.2" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/Code-Apache_2.0-3b82f6?style=flat-square" alt="Apache-2.0" /></a>
+  <a href="./docs/AUTHZEN_ADAPTER.md"><img src="https://img.shields.io/badge/OpenID-AuthZEN_1.0-10b981?style=flat-square" alt="OpenID AuthZEN 1.0" /></a>
+  <a href="./llms.txt"><img src="https://img.shields.io/badge/AI%20Index-llms.txt-22d3ee?style=flat-square" alt="llms.txt" /></a>
+</p>
+
+# vestmd (`VEST.md`)
+
+[Korean (`README.ko.md`)](./README.ko.md) · [Agent Spec (`llms.txt`)](./llms.txt) · [Full Context (`llms-full.txt`)](./llms-full.txt) · [Showcase](https://www.sysruna.com/oss/vestmd)
+
+**Just-In-Time (JIT) Least-Privilege Delegation, Confused-Deputy Parameter Guards & O(1) Cascade Revocation Engine for AI Agents.**
+
+`vestmd` is the open-core policy enforcement companion to [`rolemd` (`ROLE.md`)](https://github.com/Sysruna/rolemd). While `ROLE.md` defines *static* occupational guardrails, **`VEST.md`** issues DPoP-bound Ed25519 session leases, inspects every tool argument at runtime against CVE-tested parameter guards, verifies single-use RFC 8785 JCS HITL receipts against TOCTOU drift, and revokes entire delegation trees atomically.
+
+### Security Gaps Closed by `vestmd`
+
+| Runtime Agent Risk | How `vestmd` Enforces Zero-Trust |
+| :--- | :--- |
+| **Stolen bearer tokens replayed across hosts** | Mandatory **RFC 9449 DPoP (`cnf.jkt`)** Ed25519 `vest+jwt` binding; rejects Bearer downgrade |
+| **SQL injection, `.git`/`.env` writes, SSRF & shell escapes** | 4 deep **parameter guards**: `sql_ast_readonly`, `canonical_path_and_git`, `ssrf_dns_pin`, `argv_typed` |
+| **Sub-agent fan-out & privilege escalation** | Multi-hop attenuation (`child.exp <= parent.exp`), shared Redis Lua quota & O(1) `root_epoch` kill-switch |
+| **Confusing AuthZEN PDP integration** | Drop-in `POST /access/v1/evaluation` (`200` + `decision: false`, never `403`) & `/.well-known/authzen-configuration` |
+
+### Enforcement Request Flow
+
+```mermaid
+flowchart LR
+  PEP["Agent / MCP Proxy
+(Mcp-Method + DPoP)"] -->|"POST /v1/vest/check
+or AuthZEN /evaluation"| CORE["vestmd Policy Engine
+(VEST.md + JCS Params)"]
+  CORE --> GUARDS["4 Parameter Guards
+(SQL AST · Git/Path · DNS SSRF · argv)"]
+  CORE --> LUA["Redis Lua Atomics
+(Quota · epoch · HITL SETNX)"]
+  GUARDS --> DEC["AuthZEN Decision (HTTP 200)
++ Signed Audit Receipt"]
+  LUA --> DEC
+```
+
+> **Status: `v0.2.2` is the contract-version close-out on top of the `v0.2.1` hotfix.** It ships the
+> shared contracts as byte-identical copies of `sysruna-shared-contracts-v0.2.2.zip` (14 URN kinds,
+> reverse-domain namespaces, `receipt_version: "0.2.2"`) and brings the AuthZEN adapter example URNs and
+> the REUSE/SPDX statements in line with that standard. The runtime package remains `0.1.0a1`;
+> `docs/P0_CONFORMANCE.md` states exactly which P0 items are implemented and which are locked for the
+> runtime owner. No runtime module changed in this release. See [`llms.txt`](./llms.txt) for machine-readable indexing.
+
+## Standard Positioning (2026)
+- **IETF WIMSE / AIMS (`draft-ietf-wimse-aims-01`)**: Implements the declarative policy format & mission-to-authority scoping layer intentionally left out-of-scope by AIMS §10.1 & §12, and emits all 7 required AIMS §11 audit fields (`vestmd.audit.v1`).
+- **OpenID AuthZEN 1.0**: Exposes a drop-in `POST /access/v1/evaluation` adapter alongside `/v1/vest/check`; a denial is `HTTP 200` + `{"decision": false}`, never `403` (`docs/AUTHZEN_ADAPTER.md`).
+- **MCP Authorization (2026-07-28)**: Reads `Mcp-Method` and `Mcp-Name` HTTP headers for fast pre-body routing and enforcement — as routing hints, never as authority.
+- **Zero-Trust Execution Boundary**: `vestmd` is a **keyless** policy & token engine. Upstream SaaS/DB credentials never enter the LLM context and are brokered strictly by an inline L7 Credential Proxy (a `credential proxy` you operate, e.g. an internal API gateway).
+
+## Architecture Highlights (v0.1.0-alpha runtime)
+1. **Ed25519 Flat JWT (`typ: "vest+jwt"`) + Mandatory DPoP (`cnf.jkt`, RFC 9449)**: Rejects Bearer downgrade; v2 plugin interface reserved for offline Eclipse Biscuit meshes.
+2. **Single-RTT Atomic Revocation & Shared Root-Epoch Quota**: Ships production Redis Lua scripts (`vestmd/lua/check_and_consume.lua`, `hitl_consume.lua`) preventing multi-agent Fan-Out call-limit amplification and enabling O(1) `root_epoch` kill-switches with signed **Revocation Closure** receipts (`CLOSED` / `PARTIAL` / `FAILED` / `UNKNOWN`).
+3. **4 Confused-Deputy Parameter Guards**:
+   - `canonical_path_and_git` — Reject-never-repair normalization, `.github/workflows` / `.git` / `.env` hard deny, Git mode `120000` symlink & force refspec (`+refs/...`) blocking.
+   - `sql_ast_readonly` — Pure-Python SQL AST parser blocking multi-statement escapes, CTE writes (`WITH m AS (INSERT ...)`), `COPY ... TO PROGRAM`, `SET TRANSACTION READ WRITE`, and unsafe functions.
+   - `ssrf_dns_pin` — HTTPS-only, IMDS/RFC1918/IPv6 ULA blocking, 302 redirect rejection, DNS pinning.
+   - `argv_typed` — Blocks raw shell (`bash -c`) and environment-variable prefix injections (`LD_PRELOAD=`, `PGOPTIONS=`).
+4. **RFC 8785 (JCS) HITL Integrity Binding**: Canonical SHA-256 `params_digest` + live `context_state_hash` (TOCTOU drift check) + atomic single-use consumption (`SETNX`), with step-up approval that the PEP cannot assert (`docs/AUTHZEN_ADAPTER.md` §3).
+5. **7 Seed `VEST.md` Policies**: Covering OWASP MCP Risk Tiers 0–4 and mapped 1:1 to all 16 base roles of `rolemd` `v0.2.0` (the 16th, `read-only-infra-auditor`, is bound to the read-only infra triage policy).
+6. **Multi-hop trust chain**: `child.exp <= parent.exp`, monotonic scope attenuation, depth and fan-out bounds, O(1) cascade revocation (`docs/TRUST_CHAIN.md`).
+
+## Shared lightweight contracts (`v0.2.2`)
+
+Five JSON Schema contracts with zero runtime dependencies, shipped **byte-identically** by all six
+repositories of the standard (`vestmd`, `fromfive`, `rolemd`, `agentapis`, `syncdok`, `vroker`) at the
+single path `schemas/contracts/`, with one `contracts.lock.json` that pins the SHA-256 of every file.
+Every contract carries the same `$id` under `https://schemas.sysruna.com/contracts/0.2.2/`, so the same
+document resolves to the same URL from every product — no per-repository variant.
+
+| Contract | Bytes | `sha256` prefix |
+|---|---|---|
+| [`schemas/contracts/identifier.schema.json`](./schemas/contracts/identifier.schema.json) — URN + digest | 1329 | `e9075b28…` |
+| [`schemas/contracts/schema-pin.schema.json`](./schemas/contracts/schema-pin.schema.json) — version & pin | 1221 | `92320fc9…` |
+| [`schemas/contracts/authzen-decision.schema.json`](./schemas/contracts/authzen-decision.schema.json) — AuthZEN 1.0 decision | 1319 | `79dc5061…` |
+| [`schemas/contracts/problem.schema.json`](./schemas/contracts/problem.schema.json) — RFC 9457 problem | 1855 | `9100d00d…` |
+| [`schemas/contracts/receipt.schema.json`](./schemas/contracts/receipt.schema.json) — receipt envelope | 3322 | `f93a9137…` |
+
+Rules (full text in [`docs/CONTRACTS.md`](./docs/CONTRACTS.md), digests in
+[`schemas/contracts/contracts.lock.json`](./schemas/contracts/contracts.lock.json)): a policy **denial**
+is `HTTP 200` with `{"decision": false}` (OpenID AuthZEN 1.0); `401`/`403` are transport/authentication
+failures and carry RFC 9457 `application/problem+json` with `retryable` and `trace_id` (plus an RFC 6750
+`WWW-Authenticate` challenge on `401`); numbers are compared only after RFC 8785 canonicalisation and an
+Invariant-Culture parse, and anything unparsable fails closed. A PEP discovers the PDP and its endpoints
+at `GET /.well-known/authzen-configuration` ([`docs/AUTHZEN_ADAPTER.md`](./docs/AUTHZEN_ADAPTER.md) §4).
+
+Product schemas (`schemas/*.schema.json`) keep their own index: [`schemas/README.md`](./schemas/README.md).
+
+## Quickstart
+```bash
+# 1. Validate all 7 seed policies & cross-check against all 16 rolemd URNs
+python3 -m vestmd.cli validate
+
+# 2. Run the 3-Gate verification suite (including 2026 CVE adversarial tests)
+python3 -m unittest discover -s tests -v
+
+# 3. Start the keyless HTTP API v1 + OpenID AuthZEN 1.0 server
+python3 -m vestmd.cli serve --port 8081
+```
+
+## HTTP API v1
+| Endpoint | Purpose |
+|---|---|
+| `GET /health` | Liveness & policy count |
+| `GET /v1/policies` | List loaded `VEST.md` policies |
+| `POST /v1/vest/issue` | Issue DPoP-bound Ed25519 `vest+jwt` token for a `rolemd` role |
+| `POST /v1/vest/check` | Check revocation, shared quota, tool allow/forbid, param guards & HITL receipt (supports `Mcp-Method`/`Mcp-Name` headers) |
+| `POST /v1/vest/delegate` | Monotonically attenuated sub-agent delegation (depth & fan-out bounded) |
+| `POST /v1/vest/revoke` | O(1) `root_epoch` or branch `jti` revocation with signed Closure Receipt |
+| `POST /access/v1/evaluation` | OpenID AuthZEN 1.0 compatible PDP adapter (`200` + `decision: false` on denial) |
+
+## Docs
+- [`docs/CONTRACTS.md`](./docs/CONTRACTS.md) — the shared contract set, the lock and its digests, URN grammar, the decision-vs-error table and the six-repository change policy.
+- [`docs/AUTHZEN_ADAPTER.md`](./docs/AUTHZEN_ADAPTER.md) — AuthZEN 1.0 mapping, PDP discovery at `/.well-known/authzen-configuration`, the "denial is not an error" rule, and why a PEP can never assert its own approval (bounded grants, issue #521).
+- [`docs/TRUST_CHAIN.md`](./docs/TRUST_CHAIN.md) — WIMSE multi-hop attenuation, CAEP `session-revoked` cascade, JCS canonicalisation, Invariant-Culture numbers, fail-closed defaults.
+- [`docs/P0_CONFORMANCE.md`](./docs/P0_CONFORMANCE.md) — every P0 item with status (done / locked / gap) and the file that proves it.
+- [`docs/PROXY_INTEGRATION.md`](./docs/PROXY_INTEGRATION.md) — how to sit `vestmd` behind your own credential proxy, and which upstream Revocation Closure barriers the operator side must run.
+- [`docs/RELEASING.md`](./docs/RELEASING.md) — OIDC Trusted Publishing, manual approval gate, immutable tags.
+- [`docs/decisions/`](./docs/decisions/) — accepted design decisions.
+
+## Governance
+- [CONTRIBUTING.md](./CONTRIBUTING.md) — DCO 1.1 on every commit, contract change policy, fail-closed rule.
+- [DISPUTES.md](./DISPUTES.md) — how a disagreement about behaviour, conformance, licensing or the project name is raised and decided.
+- [SECURITY.md](./SECURITY.md) — private advisory process, in-scope findings, supported versions.
+- [NOTICE](./NOTICE) — licences and cited standards.
+
+## License
+- Copyright 2026 vestmd contributors (Sysruna).
+- Engine, HTTP API, Lua scripts, JSON schemas (`schemas/`, including `schemas/contracts/`), adversarial tests: **Apache-2.0** — see [LICENSE](./LICENSE) and [`LICENSES/Apache-2.0.txt`](./LICENSES/Apache-2.0.txt).
+- Seed `VEST.md` policy templates (`policies/`): **Apache-2.0 OR CC-BY-4.0** — see [LICENSE-POLICIES](./LICENSE-POLICIES) and [`LICENSES/CC-BY-4.0.txt`](./LICENSES/CC-BY-4.0.txt).
+
+## Part of the Open AI Agent Stack ([Sysruna](https://github.com/Sysruna))
+
+Every Sysruna module runs standalone or connects via shared `v0.2.2` contracts (machine summary: [`llms.txt`](./llms.txt)):
+
+- **[`ufq-id`](https://github.com/Sysruna/ufq-id)** — Post-quantum ephemeral agent identity (`ML-KEM-768` TOFU + `BLAKE3` ratchet + Redis Lua CAS)
+- **[`rolemd`](https://github.com/Sysruna/rolemd)** — Portable `ROLE.md` job profiles, monotonic safety merge & `SKILL.md` / `AGENTS.md` compiler
+- **[`vestmd`](https://github.com/Sysruna/vestmd)** — `VEST.md` JIT least-privilege delegation, AuthZEN 1.0 & confused-deputy parameter guards
+- **[`agentapis`](https://github.com/Sysruna/agentapis)** — Machine-readable catalog of agent-allowed APIs, MCP servers & x402 endpoints
+- **[`syncdok`](https://github.com/Sysruna/syncdok)** — ToS-safe multi-agent docking hub uniting CLI agents, BYOK APIs & local models for one owner
+- **[`fromfive`](https://github.com/Sysruna/fromfive)** — Standalone personal AI staff & zero-token 5-minute pulse watcher with hard cost circuit breakers
+- **[`vroker`](https://github.com/Sysruna/vroker)** — Open `VROKER.md` protocol for agent sourcing, barter credits & deterministic milestone escrow
+
+## Topics
+
+`vestmd` · `vest-md` · `ai-agents` · `agent-security` · `authorization` · `authzen` · `wimse` · `dpop` · `least-privilege` · `confused-deputy` · `sandboxing` · `policy-engine` · `jit-access` · `mcp-security` · `redis-lua` · `zero-trust` · `json-schema` · `open-source` · `security` · `sysruna`
+
+<!-- sysruna-ecosystem-v022 -->
+## Sysruna Agent-Native Control Plane (31 Modular Repositories)
+
+Every module in the **[Sysruna](https://github.com/Sysruna)** ecosystem is **100% standalone**, vendor-neutral, licensed under **Apache-2.0**, and shares **byte-pinned `v0.2.2` Draft 2020-12 JSON Schema contracts**, **RFC 9457 Problem Details**, and **stateless MCP `2026-07-28`**. Compose any subset independently or orchestrate **29 registered downstream services** behind [`Sysruna/ereon`](https://github.com/Sysruna/ereon) (`factscan` incubates Stage-1 inside `siftdex`).
+
+- **Identity & Secrets**: [`ufq-id`](https://github.com/Sysruna/ufq-id) · [`safedok`](https://github.com/Sysruna/safedok) · [`sigpass`](https://github.com/Sysruna/sigpass)
+- **Governance, Evaluation, Grants & Discovery**: [`rolemd`](https://github.com/Sysruna/rolemd) · [`vestmd`](https://github.com/Sysruna/vestmd) · [`agentapis`](https://github.com/Sysruna/agentapis) · [`toolskim`](https://github.com/Sysruna/toolskim) · [`gorigate`](https://github.com/Sysruna/gorigate) · [`spanproof`](https://github.com/Sysruna/spanproof) · [`seednow`](https://github.com/Sysruna/seednow) · [`factscan`](https://github.com/Sysruna/factscan)
+- **Memory, Kinship & Routing**: [`memseal`](https://github.com/Sysruna/memseal) · [`wayve`](https://github.com/Sysruna/wayve) · [`fromfive`](https://github.com/Sysruna/fromfive) · [`folkdex`](https://github.com/Sysruna/folkdex)
+- **Execution, Browser, Voice, KVM, Spatial & Alerts**: [`kaged`](https://github.com/Sysruna/kaged) · [`leowser`](https://github.com/Sysruna/leowser) · [`clearsip`](https://github.com/Sysruna/clearsip) · [`knokup`](https://github.com/Sysruna/knokup) · [`brefin`](https://github.com/Sysruna/brefin) · [`cellvane`](https://github.com/Sysruna/cellvane) · [`siftdex`](https://github.com/Sysruna/siftdex) · [`keyhelm`](https://github.com/Sysruna/keyhelm) · [`tiltmo`](https://github.com/Sysruna/tiltmo)
+- **Orchestration, Stage, Intents, Intake & Settlement**: [`ereon`](https://github.com/Sysruna/ereon) · [`syncdok`](https://github.com/Sysruna/syncdok) · [`relaypad`](https://github.com/Sysruna/relaypad) · [`vroker`](https://github.com/Sysruna/vroker) · [`mimeroom`](https://github.com/Sysruna/mimeroom) · [`podtap`](https://github.com/Sysruna/podtap) · [`askbay`](https://github.com/Sysruna/askbay)
+
+Indexes: [Portal (`www.sysruna.com/oss`)](https://www.sysruna.com/oss) · [Org Profile](https://github.com/Sysruna) · [OSS Benchmarks](https://github.com/Sysruna/.github/blob/main/docs/OSS_BENCHMARKS.md) · [`llms.txt`](https://www.sysruna.com/llms.txt) · [`llms-full.txt`](https://www.sysruna.com/llms-full.txt)
+<!-- /sysruna-ecosystem-v022 -->
+
+## RFC-001 (v2) Compatibility (`v0.3.0`)
+
+RFC-001 (v2) cross-room share guard (`vestmd/share_guard.py`, `POST /v1/vest/evaluate-share`, `POST /v1/vest/verify-share-approval`, RFC 8785 JCS binding, atomic single-use receipts) and `vest-messenger-friend-minimal.vest.md` preset.
+
+
+# === FILE: manifest/sysruna-service.json ===
+
+{
+  "name": "vestmd",
+  "service_urn": "urn:x-sysruna:adapter:sysruna/vestmd@0.3.0",
+  "version": "0.3.0",
+  "contracts_version": "0.2.2",
+  "status": "public",
+  "layer": "governance",
+  "repository": "https://github.com/Sysruna/vestmd",
+  "homepage": "https://www.sysruna.com/oss/vestmd",
+  "license": "Apache-2.0",
+  "summary": "VEST.md JIT least-privilege authorization engine, OpenID AuthZEN 1.0 discovery/batch PDP, RFC 9449 DPoP, and cascade revocation.",
+  "interfaces": [
+    "http",
+    "authzen"
+  ],
+  "healthPath": "/health",
+  "authModes": [
+    "dpop",
+    "bearer",
+    "ufq-id"
+  ]
+}
+
+
+# === FILE: docs/AUTHZEN_ADAPTER.md ===
+
+# OpenID AuthZEN 1.0 Adapter, Discovery and Step-Up Contract (`v0.2.2`)
+
+`vestmd` exposes a drop-in policy decision point (PDP) at `POST /access/v1/evaluation` next to its
+native `POST /v1/vest/check`. This document is the normative contract for that adapter: what a
+caller may rely on, what is forbidden, and which parts of it the current runtime already implements.
+
+Contract artefacts: [`schemas/contracts/authzen-decision.schema.json`](../schemas/contracts/authzen-decision.schema.json)
+(decision body), [`schemas/contracts/problem.schema.json`](../schemas/contracts/problem.schema.json) (RFC 9457
+problem body), [`schemas/contracts/receipt.schema.json`](../schemas/contracts/receipt.schema.json) (decision
+receipt). The whole set and its digests are in [`docs/CONTRACTS.md`](./CONTRACTS.md).
+
+## 1. A denial is not an error
+
+| Situation | Status | Body | Caller action |
+|---|---|---|---|
+| Authorised | `200` | `{"decision": true, "context": {...}}` | proceed |
+| Evaluated and denied | `200` | `{"decision": false, "context": {...}}` | stop; do not retry the same request |
+| Approval missing | `200` | `{"decision": false, "context": {"code": "HITL_REQUIRED", ...}}` | obtain owner approval, then re-evaluate with the approval token |
+| Token missing, malformed, expired, wrong audience | `401` | RFC 9457 `application/problem+json` + `WWW-Authenticate: DPoP ...` (RFC 6750) | re-issue the token |
+| Caller blocked by transport policy (not a policy evaluation) | `403` | RFC 9457 problem | no retry |
+| Handler fault | `500` | RFC 9457 problem, `retryable: true` | bounded retry, then alert |
+
+Rules:
+
+- **R1.** `HTTP 403` must never be used to express a policy denial. A denial is a *successful*
+  evaluation with a negative answer.
+- **R2.** A problem response carries `type`, `title`, `status`, `detail`, `retryable`, `trace_id`.
+  `trace_id` matches the audit record so a log line and a refusal can be joined.
+- **R3.** `retryable: false` on `401`/`403` is what tells an autonomous caller to stop and inform its
+  owner rather than poll.
+- **R4.** The two body shapes are mutually exclusive and live in two contracts:
+  `authzen-decision.schema.json` closes the decision body (`additionalProperties: false`), so a
+  `decision` body carrying `status` is invalid, and `problem.schema.json` refuses a `status` below
+  `400`. CI enforces both with negative controls.
+
+## 2. Request and response mapping
+
+`POST /access/v1/evaluation`
+
+```json
+{
+  "subject":  {"type": "agent", "id": "<vest+jwt sub>"},
+  "resource": {"type": "urn:x-sysruna:tool:repo/pull-request@0.1.0", "id": "repo.pull_request.create"},
+  "action":   {"name": "invoke"},
+  "context":  {
+    "params": {...},
+    "canonical_resource_uri": "urn:resource:...",
+    "live_context_state_hash": "...",
+    "hitl_approval_token": "<owner-signed approval token>",
+    "htm": "POST",
+    "htu": "https://pdp.example/v1/git/pulls"
+  }
+}
+```
+
+`resource.type` is a shared-identifier URN and carries its `@MAJOR.MINOR.PATCH` suffix, as
+`schemas/contracts/identifier.schema.json` requires: a URN without a version is not an identifier of
+anything in particular. The kinds a caller may use are the 14 in that contract (`contract`, `schema`,
+`policy`, `tool`, `receipt`, `event`, `role`, `overlay`, `api`, `catalog`, `task`, `agent`, `owner`,
+`adapter`), and `<namespace>` may be a reverse-domain label (`com.stripe/rest`) when the tool belongs
+to a third-party product. The seed-policy role mapping in `policies/*.vest.md` uses `rolemd`'s own role
+identifiers (`urn:rolemd:global:<code>:<slug>`), which are a different namespace: they identify a role
+in `rolemd`, not an artefact under the shared `urn:x-sysruna:` grammar.
+
+| AuthZEN member | `vestmd` binding |
+|---|---|
+| `subject` | `vest+jwt` `sub` (and `delegated_user_id`) — the token decides, not the body |
+| `resource` | `resource.id` = tool name; `resource.type` = canonical resource URI |
+| `action` | `action.name`; `invoke` is the default |
+| `context` | parameter bag, live state witness, HITL approval token, DPoP `htm`/`htu` |
+| response `decision` | `true` only for `ALLOW` |
+| response `context` | `vest_decision`, `code`, `reason`, `quorum`, `params_digest`, `state_witness_fields` |
+
+The **credential is the token, never the body**: a caller cannot widen its own authority by
+describing itself differently in `subject`.
+
+### MCP 2026-07-28 headers
+
+`Mcp-Method` and `Mcp-Name` are read for pre-body routing and for the audit record. They never
+widen authority: the tool allow-list is still resolved from the policy bound to the token, and a
+header that disagrees with the body is a denial (`TOOL_FORBIDDEN`), not an override.
+
+## 3. Step-Up approvals cannot be asserted by the PEP (AuthZEN bounded grants, issue #521)
+
+The anti-pattern, which this project forbids outright:
+
+```json
+{"context": {"approved": true}}      // ← forbidden: a PEP declaring its own approval
+```
+
+A policy enforcement point (PEP) that can set `approved: true` can approve itself. Therefore:
+
+1. **No boolean approval flag exists** in any request body, header or context member. `approved`,
+   `is_approved`, `skip_hitl` and equivalents are rejected as unknown context members.
+2. Approval is an **owner-signed approval token** (`typ: "vest-hitl+jwt"`), issued out of band by
+   the owner's approver key, binding:
+   - `vest_jti` — the session token it belongs to (a token for another session is
+     `HITL_JTI_MISMATCH`),
+   - `params_digest` — RFC 8785 SHA-256 over `(tool_name, action, canonical_resource_uri, params)`
+     (a mismatch is `HITL_PARAM_SUBSTITUTION`),
+   - `context_state_hash` — the live state witness at approval time (drift is
+     `CONTEXT_STATE_DRIFTED`, reported as `409 Conflict`),
+   - `approver_id` — distinct approvers are counted, so one approver cannot fill a quorum of two
+     (`HITL_QUORUM_NOT_MET`),
+   - single use — the approval `jti` is consumed atomically (`HITL_REPLAY_DETECTED` on replay).
+3. The PDP **re-evaluates** the whole request with the approval attached. The requested scope must
+   still be allowed by the policy; an approval grants *permission to proceed*, never new authority.
+   A policy change after approval takes effect at re-evaluation, and a `SUPERCEDE` invalidates prior
+   approvals bound to the superseded parameters.
+4. Where an approval requires several people, the quorum is enforced on **distinct** `approver_id`
+   values, and the audit event records the quorum, not just the outcome.
+
+## 4. Discovery: `GET /.well-known/authzen-configuration`
+
+A caller must be able to find the PDP and its endpoints without being configured with them. OpenID
+AuthZEN 1.0 §9 makes that a metadata document at the well-known URI defined by RFC 8615: take the
+**PDP identifier** (an `https` URL with no query and no fragment), and insert
+`/.well-known/authzen-configuration` between the host and any path it has.
+
+| PDP identifier | Metadata URL |
+|---|---|
+| `https://pdp.example.com` | `https://pdp.example.com/.well-known/authzen-configuration` |
+| `https://pdp.example.com/tenant1` | `https://pdp.example.com/.well-known/authzen-configuration/tenant1` |
+
+### 4.1 Request
+
+```http
+GET /.well-known/authzen-configuration HTTP/1.1
+Host: pdp.example.com
+Accept: application/json
+```
+
+Discovery is **unauthenticated**: no bearer token, no DPoP proof, no `Mcp-*` header. A PDP that
+requires a credential to describe itself cannot be discovered, which is the point of the document.
+The response may be cached per the PDP's own `Cache-Control`; a caller holding a cached document must
+re-fetch when an evaluation fails the `policy_decision_point` identity check (D1).
+
+### 4.2 Response
+
+`200 OK`, `Content-Type: application/json` (a `charset` parameter is allowed), body is a JSON object.
+
+```json
+{
+  "policy_decision_point": "https://pdp.example.com",
+  "access_evaluation_endpoint": "https://pdp.example.com/access/v1/evaluation"
+}
+```
+
+| Member | Requirement | `vestmd` binding |
+|---|---|---|
+| `policy_decision_point` | **required** — `https` URL, no query, no fragment | the deployment's public base URL. Behind an L7 credential proxy this is the proxy's public URL, never the loopback bind address. |
+| `access_evaluation_endpoint` | **required** — `https` URL | `<policy_decision_point>/access/v1/evaluation` (§2) |
+| `access_evaluations_endpoint` | optional | `<policy_decision_point>/access/v1/evaluations` (batch Access Evaluations API supported in `v0.2.2`) |
+| `search_subject_endpoint`, `search_action_endpoint`, `search_resource_endpoint` | optional | **omitted**, same rule as above |
+| `capabilities` | optional — array of **IANA-registered** capability URNs | **omitted** in `v0.2.2`: `urn:x-sysruna:…` is an experimental namespace that is not in the IANA AuthZEN registry, so publishing it here would advertise a capability a conformant PEP must ignore |
+| `signed_metadata` | optional — a JWS-signed JWT whose claims are metadata parameters, with `iss` | not published in `v0.2.2`; a deployment that publishes one signs with the key set already served at `GET /.well-known/jwks.json`, and its values take precedence over the plain members |
+
+Rules a caller applies to the document:
+
+- **D1.** `policy_decision_point` **must be identical** to the identifier the well-known URL was
+  derived from. On a mismatch the document **must not be used** (PDP mix-up defence).
+- **D2.** Members the caller does not understand are ignored; an unknown member is not an error.
+- **D3.** A member with no value is **omitted**, never `null`, `""`, `[]` or `{}`. A document carrying
+  an empty value is malformed for a strict reader.
+- **D4.** `signed_metadata`, when present, wins over the corresponding plain members; a signature that
+  does not verify against the PDP's published keys is an error, not a fallback to the plain members.
+- **D5.** Discovery never grants authority. Finding an endpoint does not authorise a call to it; the
+  credential is still the `vest+jwt` + DPoP pair (§2) and the policy bound to it.
+
+**Conformance status (`v0.2.2`): IMPLEMENTED.** `vestmd/server.py` serves `GET /.well-known/authzen-configuration`
+(supporting `VESTMD_PDP_URL` behind L7 proxies and omitting unimplemented batch/search endpoints),
+`GET /.well-known/oauth-protected-resource` (RFC 9728 / MCP `2026-07-28`), `/health`, `/v1/*`,
+`/access/v1/evaluation`, and `/.well-known/jwks.json`.
+
+## 5. Conformance status (`v0.2.2`)
+
+| Requirement | Status | Evidence |
+|---|---|---|
+| Denial as `200` + `decision: false` on `/access/v1/evaluation` | **implemented** | `vestmd/server.py` (AuthZEN branch), `tests/test_api_and_authzen.py` |
+| `200` for `REQUIRE_HITL` with `context.code = HITL_REQUIRED` | **implemented** | `vestmd/engine.py` step-up branch |
+| Owner approval token + PDP re-evaluation (no `approved` flag) | **implemented** (token path + explicit `400 forbidden_self_approval_flag` rejection) | `vestmd/server.py`, `vestmd/engine.py`, `tests/test_adversarial_cves.py` test 07/09 |
+| Quorum on distinct approvers, single-use consumption | **implemented** | `vestmd/engine.py`, `vestmd/lua/hitl_consume.lua` |
+| RFC 9457 problem bodies with `retryable` + `trace_id` | **implemented** | `vestmd/server.py` `_send_problem`, `schemas/contracts/problem.schema.json` |
+| `GET /.well-known/authzen-configuration` discovery document | **implemented** (§4) | `vestmd/server.py`, `tests/test_api_and_authzen.py` |
+| `WWW-Authenticate` (RFC 6750) on `401` | **implemented** | `vestmd/server.py` (`DPoP` / `Bearer` challenge on `401`) |
+| `409` for state drift | **implemented** (`http_status=409`) | `vestmd/engine.py` |
+
+## 6. Tests that guard this contract
+
+| Test | Guards |
+|---|---|
+| `tests/test_api_and_authzen.py` | full HTTP lifecycle, MCP headers, AuthZEN adapter shape |
+| `tests/test_adversarial_cves.py` test 07 | JCS parameter substitution, TOCTOU drift, single-use replay |
+| `tests/test_adversarial_cves.py` test 09 | quorum of 2 distinct approvers, `SUPERCEDE` |
+| `.github/workflows/contracts.yml` negative controls | decision and problem shapes cannot be mixed, and a receipt cannot carry a non-UTC time |
+
+
+# === FILE: docs/CONTRACTS.md ===
+
+# Shared Lightweight Contracts (`v0.2.2`)
+
+Zero-dependency contracts shared byte-identically by the six repositories
+[`vestmd`](https://github.com/Sysruna/vestmd), [`fromfive`](https://github.com/Sysruna/fromfive),
+[`rolemd`](https://github.com/Sysruna/rolemd), [`agentapis`](https://github.com/Sysruna/agentapis),
+[`syncdok`](https://github.com/Sysruna/syncdok) and [`vroker`](https://github.com/Sysruna/vroker).
+The contract files are not authored here: this repository ships the release copy of a single
+standard, and every consumer compares its copy against `schemas/contracts/contracts.lock.json`.
+
+There is no SDK and no package to install. A consumer resolves a contract by `$id` or URN,
+verifies its SHA-256 digest, reads the JSON Schema, and speaks the wire format. That is the whole
+coupling. A product that links these repositories must keep running when this folder is deleted; a
+product that consumes the contracts must keep working when another product changes.
+
+## 1. Normative rules
+
+| # | Rule | Why |
+|---|---|---|
+| R1 | **Forced runtime dependencies: 0.** Only documents and JSON Schemas are shared. | Standalone-First: every product installs and runs alone. |
+| R2 | Every shared artefact has a **URN + `sha256:` digest** (`identifier.schema.json`). | A URN alone cannot be trusted; a digest makes the resolved bytes verifiable. |
+| R3 | Schemas are **JSON Schema Draft 2020-12** and carry a **contract-versioned `$id`** under `https://schemas.sysruna.com/contracts/<contract-version>/`. The URN suffix carries the semantic version (`@MAJOR.MINOR.PATCH`); `schema-pin.schema.json` pins the `MAJOR.MINOR` envelope. | One `$id` per contract for all six products means the same document resolves to the same URL everywhere, and a version bump is visible in the path. |
+| R4 | **Decision and error are separate contracts.** `authzen-decision.schema.json` is the OpenID AuthZEN 1.0 body: a denial is `HTTP 200` with `{"decision": false}`. `problem.schema.json` is the RFC 9457 `application/problem+json` body (`type`, `title`, `status`, `retryable`, `trace_id`) with RFC 9457 §3.2 extension members allowed, and an RFC 6750 `WWW-Authenticate` challenge on `401`. | A denial is a successful evaluation, not a transport fault. One `oneOf` file made both shapes look like one thing; two files make the boundary explicit. |
+| R5 | **Receipts are optional but shaped.** Execution, decision, settlement, sync and revocation-closure events share one envelope (`receipt.schema.json`). | Auditors compare receipts across products without adopting a SaaS. |
+| R6 | Numeric and monetary comparison uses an **Invariant-Culture** decimal parse, and anything unparsable **fails closed**. | `1,5` and `1.5` must never decide a permission. |
+
+## 2. The five contracts and the lock
+
+| File | `$id` (contract version `0.2.2`) | Pins |
+|---|---|---|
+| [`identifier.schema.json`](../schemas/contracts/identifier.schema.json) | `…/contracts/0.2.2/identifier.schema.json` | URN grammar (14 kinds incl. `role` / `overlay` / `api` / `catalog` / `task` / `agent` / `owner` / `adapter`, reverse-domain namespaces, pre-release and build suffixes) + `sha256:` integrity digest + optional pinned URLs and `enforcement` |
+| [`schema-pin.schema.json`](../schemas/contracts/schema-pin.schema.json) | `…/contracts/0.2.2/schema-pin.schema.json` | `schema_version` `MAJOR.MINOR`, URN, digest, pinned URL, `rfc8785-jcs` canonicalisation |
+| [`authzen-decision.schema.json`](../schemas/contracts/authzen-decision.schema.json) | `…/contracts/0.2.2/authzen-decision.schema.json` | AuthZEN 1.0 decision body: `decision` boolean + optional `context` (`reason`, `policy_urn`, `policy_digest`, `step_up_required`, `trace_id`) |
+| [`problem.schema.json`](../schemas/contracts/problem.schema.json) | `…/contracts/0.2.2/problem.schema.json` | RFC 9457 problem body: `type`, `title`, `status` (400–599), `retryable`, `trace_id`, `retry_after_sec`, `tos_tier`, `alternative_api_urn`, `invalid_params`; extension members allowed |
+| [`receipt.schema.json`](../schemas/contracts/receipt.schema.json) | `…/contracts/0.2.2/receipt.schema.json` | Common receipt envelope for `execution` / `decision` / `settlement` / `sync` / `revocation`; `receipt_version` is `"0.2.2"` |
+
+(`…` abbreviates `https://schemas.sysruna.com`, the `$id` host written into every one of the five files. The `$id` is the same in all six repositories, which is what makes the bytes comparable.)
+
+`schemas/contracts/contracts.lock.json` is the single lock file for the whole standard. It records,
+for each contract, the **SHA-256 of the exact bytes shipped** (plus the byte count and `$id`), and it
+lists the wire schemas that two or more products share under `wire_schemas`
+(`schemas/pulse.schema.json` and `schemas/claim.schema.json`, shared by `syncdok` and `fromfive`);
+`vestmd` ships neither of those two and skips them in its own check.
+
+```bash
+sha256sum schemas/contracts/*.schema.json            # must equal the "sha256" of each lock entry
+python3 -c "import json;print(json.load(open('schemas/contracts/contracts.lock.json'))['lock_version'])"
+```
+
+The lock is byte-identical in all six repositories. A non-empty diff between two copies is a contract
+break, and CI fails on it.
+
+## 3. Identifier, digest and why the repositories agree
+
+```
+urn:x-sysruna:<kind>:<namespace>/<name>@<MAJOR>.<MINOR>.<PATCH>[-<prerelease>][+<build>]
+       ^^^^^^^^^ kind = contract | schema | policy | tool | receipt | event
+                       | role | overlay | api | catalog | task
+                       | agent | owner | adapter
+```
+
+* `<namespace>` and `<name>` are lowercase letters, digits, `-`, `_`, `.`. A namespace may be a
+  reverse-domain label (`com.stripe/rest`), which is why the dot is allowed there; the leading
+  character is still `[a-z0-9]`, so a namespace cannot start with a separator.
+* The 14 kinds are closed: `agent`, `owner` and `adapter` were added in contract version `0.2.2`
+  so that an agent identity, an accountable owner and a third-party API adapter each have a kind of
+  their own instead of borrowing `role` or `api`.
+* The version is the **contract version**, not the product version. A pre-release suffix
+  (`@0.3.0-rc.1`) is allowed for a contract under review; `MAJOR.MINOR.PATCH` alone means released.
+* `x-` marks an experimental, non-registered namespace: nothing resolves it over DNS, and no network
+  lookup is required to use it.
+* `pinned_url` / `pinned_raw_url` accept any `https://` URL, so a consumer may mirror a contract and
+  still identify it by URN + digest.
+
+**Identity digest.** Because a single `$id` now serves all six products, the digest is simply the
+SHA-256 of the file bytes, exactly as committed and as recorded in `contracts.lock.json`:
+
+```
+digest = "sha256:" + hex(sha256(bytes of the contract file))
+```
+
+Nothing is re-canonicalised for the digest, so a lock entry can be checked with `sha256sum` — the
+command a security reviewer runs by hand. RFC 8785 (JCS) remains the canonicalisation rule wherever a
+*document* is digested (HITL binding, `payload_digest`, settlement counters).
+
+## 4. Decision vs error — the one table to get right
+
+| Situation | HTTP status | Body | Retry |
+|---|---|---|---|
+| Policy evaluated, allowed | `200` | `{"decision": true, "context": {...}}` | n/a |
+| Policy evaluated, denied | `200` | `{"decision": false, "context": {...}}` | never retry as-is |
+| Step-up approval required | `200` | `{"decision": false, "context": {"step_up_required": true, ...}}` | after approval token + re-evaluation |
+| Missing / expired / bad token | `401` | RFC 9457 problem, `retryable: false`, + `WWW-Authenticate` (RFC 6750) | re-issue, do not blind-retry |
+| Token valid, caller not permitted by transport policy | `403` | RFC 9457 problem, `retryable: false` | no |
+| Terms-of-service tier moved | `403` | RFC 9457 problem with `tos_tier` and `alternative_api_urn` | no; tell the owner |
+| Upstream throttled / unavailable | `429` / `503` | RFC 9457 problem, `retryable: true`, `retry_after_sec` | `Retry-After` + exponential backoff |
+| Handler fault | `500` | RFC 9457 problem, `retryable: true` | bounded retry, then alert the owner |
+
+A `decision` body carrying a `status` member is invalid, and so is a problem body below `400`:
+`authzen-decision.schema.json` and `problem.schema.json` each close their own shape
+(`additionalProperties: false` on the decision body) and CI enforces both with negative controls.
+
+## 5. Receipt envelope
+
+Required in every receipt: `receipt_version` (`"0.2.2"`), `receipt_id` (≤128), `receipt_type`
+(`execution` | `decision` | `settlement` | `sync` | `revocation`), `issued_at` (RFC 3339, `Z` only),
+`actor_urn`, `outcome`, `payload_digest` (SHA-256 over the JCS form of the payload).
+
+Conditional and optional members:
+
+- `outcome` is `ok` | `denied` | `failed` | `closed` | `partial` | `unknown` — the last three are what a
+  revocation-closure and settlement record need, so a cascade that could not reach every holder is
+  reported as `partial`, never as `ok`.
+- `target_urn`, `policy_urn`, `policy_digest` bind a decision to what it decided about.
+- `prev_receipt_digest` chains a closure to the receipt it closes; `trace_id` and `span_id` join the
+  receipt to the audit line of the hop that produced it.
+- `counters` (integer / string / boolean values) carry settlement totals.
+- `signature` (`alg` | `kid` | `jws`) is optional and signs the JCS-canonical envelope.
+
+## 6. Changing a contract
+
+1. Open an issue in `vestmd` (the contract index owner) describing the change and whether it is
+   additive (**MINOR**) or breaking (**MAJOR**). `DISPUTES.md` says how a disagreement is settled.
+2. Prepare the new bytes for **all six** repositories in the same release window. The files are
+   identical everywhere — no per-repository `$id`, no per-repository lock — and every consumer
+   regenerates nothing: it copies the new bytes and the new `contracts.lock.json`.
+3. A **published tag is never rewritten.** A change means a new contract version, a new `$id` path and
+   new URN suffixes; the old tag keeps serving the old bytes.
+4. `lock_version`, the `$id` path, the `const`/`pattern` versions inside the documents and the URN
+   suffix move together. A file whose bytes change while `contracts.lock.json` still lists the old
+   digest is a failed release, not a hotfix.
+5. A repository that cannot move in the same window keeps its old copy **and says so** in its own
+   CHANGELOG; it must not edit the shared bytes to fit its locale.
+
+## 7. Verification
+
+CI runs `.github/workflows/contracts.yml` on every push and pull request:
+
+* every file named in the lock is present, is JSON Schema Draft 2020-12, is a valid schema, and its
+  `$id` sits under `https://schemas.sysruna.com/contracts/<lock_version>/`;
+* the SHA-256 and byte count recomputed from the file equal the lock entry — byte identity, not
+  "looks the same";
+* `lock_version` equals the contract version in the lock and in the shipped filenames' `$id` path;
+* the negative controls are rejected (a denial carrying an HTTP status, a decision that is not a
+  boolean, a problem body with a `2xx` status or a missing `retryable`, a receipt with a non-UTC
+  timestamp, an outcome outside the enum or the previous `0.2.1` version, an identifier URN without
+  a patch version or with an unregistered kind or an uppercase namespace, a `schema-pin` whose
+  version is not `MAJOR.MINOR`);
+* the positive controls are accepted, including one URN for each of the `agent`, `owner` and
+  `adapter` kinds and a reverse-domain namespace;
+* when `schemas/pulse.schema.json` is shipped by this repository, its bytes and digest are verified
+  against the `wire_schemas` entry of the same lock.
+
+Locally, with `pip install jsonschema`, the same checks run through the workflow's step. The digest
+check alone needs no Python:
+
+```bash
+cd "$(git rev-parse --show-toplevel)"
+for f in schemas/contracts/*.schema.json; do sha256sum "$f"; done
+```

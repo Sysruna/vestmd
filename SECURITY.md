@@ -1,5 +1,7 @@
 # Security Policy — `vestmd`
 
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/Sysruna/vestmd/badge)](https://securityscorecards.dev/viewer/?uri=github.com/Sysruna/vestmd)
+
 ## Reporting a vulnerability
 
 Open a **private security advisory** on GitHub (Security → Advisories → Report a vulnerability).
